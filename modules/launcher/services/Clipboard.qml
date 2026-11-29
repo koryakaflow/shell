@@ -261,7 +261,31 @@ Searcher {
     key: "preview"
     useFuzzy: GlobalConfig.launcher.useFuzzy.clipboard
 
-    Component.onCompleted: pruneProc.running = true
+    Component.onCompleted: {
+        pruneProc.running = true;
+        reload();
+    }
+
+    // Kept up to date as things are copied, so it opens on the entries as they are rather than on
+    // the ones of the last time, and then has the new ones come in
+    Process {
+        running: true
+        command: ["wl-paste", "--watch", "echo"]
+        stdout: SplitParser {
+            onRead: changeTimer.restart()
+        }
+    }
+
+    // After cliphist has stored the new entry, which it's told about at the same time as this
+    Timer {
+        id: changeTimer
+
+        interval: 200
+        onTriggered: {
+            root.reload();
+            root.refreshActive();
+        }
+    }
 
     onHistoryEntriesChanged: matchTimer.restart()
     onPinnedEntriesChanged: matchTimer.restart()
