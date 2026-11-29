@@ -101,6 +101,12 @@ Singleton {
         return format?.filesize || format?.filesize_approx || 0;
     }
 
+    // A playlist item's own link, if it has one (not just the playlist's)
+    function entryLink(entry: var, playlist: var): string {
+        const link = entry.url || entry.webpage_url || "";
+        return link && link !== playlist.webpage_url && link !== url ? link : "";
+    }
+
     // The best of a video's (or playlist's) thumbnails, if it has any
     function thumbnailOf(item: var): string {
         return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
@@ -140,15 +146,20 @@ Singleton {
                     args: ["--yes-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
                     target: info.webpage_url || url
                 },
-                ...entries.map((e, i) => ({
+                ...entries.map((e, i) => {
+                    const link = entryLink(e, info);
+                    return {
                         kind: "entry",
                         icon: "movie",
                         label: e.title || `Item ${i + 1}`,
                         thumbnail: thumbnailOf(e),
                         detail: [`#${i + 1}`, formatDuration(e.duration), e.uploader ?? e.channel ?? ""].filter(Boolean).join(" • "),
-                        args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
-                        target: e.url || e.webpage_url
-                    }))
+                        // Items without a link of their own (i.e. Instagram stories, which link to the
+                        // whole highlight) are picked out of the playlist by their number
+                        args: link ? ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"] : ["--yes-playlist", "--playlist-items", String(i + 1), "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                        target: link || info.webpage_url || url
+                    };
+                })
             ];
         }
 
