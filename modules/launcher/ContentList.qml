@@ -24,9 +24,10 @@ Item {
     readonly property var picker: Pickers.forText(search.text) // The open picker (i.e. emoji), if any
     readonly property bool showPicker: picker !== null
     readonly property bool showClipboard: GlobalConfig.launcher.clipboard.enabled && search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clip `)
-    // Nothing to preview with an empty clipboard, so it doesn't leave a blank panel beside the message
-    readonly property bool showPreview: showClipboard && GlobalConfig.launcher.clipboard.showPreview && Clipboard.entries.length > 0
-    readonly property var currentList: showWallpapers ? wallpaperList.item : showPicker ? pickerList.item : appList.item // Can be a ListView, PathView or PickerList, so can't type properly
+    // Nothing to preview with an empty clipboard, so it doesn't leave a blank panel beside the message.
+    // Kept as it was while the clipboard goes, so it goes as it was rather than first losing the preview.
+    property bool showPreview
+    readonly property var currentList: showWallpapers ? wallpaperList.item : showPicker ? pickerList.item : showClipboard ? clipList.item : appList.item // Can be a ListView, PathView or PickerList, so can't type properly
     property string animState: showWallpapers ? "wallpapers" : showPicker ? "picker" : showClipboard ? "clipboard" : "apps"
 
     // Kept so the picker doesn't lose its source while fading out
@@ -46,6 +47,14 @@ Item {
     onPickerChanged: {
         if (picker)
             lastPicker = picker;
+    }
+
+    Binding {
+        target: root
+        property: "showPreview"
+        value: GlobalConfig.launcher.clipboard.showPreview && Clipboard.entries.length > 0
+        when: root.showClipboard
+        restoreMode: Binding.RestoreNone
     }
 
     states: [
@@ -83,10 +92,10 @@ Item {
             PropertyChanges {
                 root.implicitWidth: root.Tokens.sizes.launcher.itemWidth + (root.showPreview ? root.Tokens.sizes.launcher.clipPreviewWidth : 0)
                 root.implicitHeight: {
-                    const h = appList.implicitHeight > 0 ? appList.implicitHeight : empty.implicitHeight;
+                    const h = clipList.implicitHeight > 0 ? clipList.implicitHeight : empty.implicitHeight;
                     return Math.min(root.maxHeight, root.showPreview ? Math.max(h, root.Tokens.sizes.launcher.clipMinHeight) : h);
                 }
-                appList.active: true
+                clipList.active: true
                 clipPreview.active: root.showPreview
             }
         },
@@ -128,16 +137,35 @@ Item {
 
         active: false
 
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: clipPreview.left
+        anchors.fill: parent
 
         sourceComponent: AppList {
             objectName: "launcherAppList"
 
             search: root.search
             screenState: root.screenState
+            frozen: root.showClipboard
+        }
+    }
+
+    // A list of its own rather than the app list in another mode, so switching between them is like
+    // switching to and from the wallpapers: one fades out as it was, then the other comes in
+    Loader {
+        id: clipList
+
+        active: false
+
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: clipPreview.left
+
+        sourceComponent: AppList {
+            objectName: "launcherClipList"
+
+            search: root.search
+            screenState: root.screenState
+            frozen: !root.showClipboard
         }
     }
 
@@ -152,8 +180,8 @@ Item {
         width: active ? Tokens.sizes.launcher.clipPreviewWidth : 0
 
         sourceComponent: ClipPreview {
-            entry: root.currentList?.currentItem?.modelData ?? null
-            list: root.currentList
+            entry: clipList.item?.currentItem?.modelData ?? null
+            list: clipList.item
             screenState: root.screenState
         }
     }
@@ -204,7 +232,7 @@ Item {
         padding: Tokens.padding.large
 
         // Centred on the list, not on the list and the preview beside it
-        anchors.horizontalCenter: appList.horizontalCenter
+        anchors.horizontalCenter: root.state === "clipboard" ? clipList.horizontalCenter : parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {

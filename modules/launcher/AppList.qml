@@ -17,6 +17,9 @@ StyledListView {
     required property ScreenState screenState
 
     property string displayText
+    // Keeps showing what it shows whatever the text, for a list on its way out (i.e. the clipboard
+    // as its prefix is cleared), so it doesn't turn into another list as it fades away
+    property bool frozen
     // Clipboard entry to select as the entries reload, as { pinned, preview }, null to reset to the top
     property var pendingSelect: null
 
@@ -24,7 +27,7 @@ StyledListView {
     readonly property string displayState: stateForText(displayText)
 
     function syncDisplayText(): void {
-        if (screenState.launcher && requestedState === displayState)
+        if (screenState.launcher && !frozen && requestedState === displayState)
             displayText = search.text;
     }
 
@@ -116,7 +119,7 @@ StyledListView {
         }
     }
 
-    state: screenState.launcher ? requestedState : displayState
+    state: screenState.launcher && !frozen ? requestedState : displayState
 
     onStateChanged: {
         if (state === "scheme" || state === "variant")
