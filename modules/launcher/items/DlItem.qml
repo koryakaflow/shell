@@ -29,8 +29,7 @@ Item {
 
     Item {
         anchors.fill: parent
-        // A playlist item's options are indented under it
-        anchors.leftMargin: Tokens.padding.medium + (root.modelData?.child ? Tokens.padding.extraLarge : 0)
+        anchors.leftMargin: Tokens.padding.medium
         anchors.rightMargin: Tokens.padding.medium
         anchors.margins: Tokens.padding.small
 
@@ -62,8 +61,7 @@ Item {
 
                 visible: status === Image.Ready
                 asynchronous: true
-                // A playlist item's options show their icons; their thumbnail (the item's) is for the preview
-                source: root.modelData?.child ? "" : root.modelData?.thumbnail ?? ""
+                source: root.modelData?.thumbnail ?? ""
                 sourceSize: Qt.size(192, 192)
                 fillMode: Image.PreserveAspectFit
             }
