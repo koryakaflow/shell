@@ -37,7 +37,8 @@ Item {
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale
 
-    Component.onCompleted: Qt.callLater(() => Apps) // Load apps on init
+    // Load apps on init, and the clipboard history, which then keeps itself up to date
+    Component.onCompleted: Qt.callLater(() => [Apps, Clipboard])
 
     Behavior on offsetScale {
         Anim {}

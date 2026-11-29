@@ -270,7 +270,9 @@ Searcher {
     // the ones of the last time, and then has the new ones come in
     Process {
         running: true
-        command: ["wl-paste", "--watch", "echo"]
+        // Dies with the shell however that goes: Quickshell only stops its processes when it exits
+        // cleanly, and this would otherwise keep running on its own
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--watch", "echo"]
         stdout: SplitParser {
             onRead: changeTimer.restart()
         }
