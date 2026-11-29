@@ -104,7 +104,8 @@ Searcher {
 
     // Whether an entry's preview is what the clipboard text looks like, ignoring whitespace
     function looksActive(entry: var): bool {
-        if (entry.image)
+        // An entry of the list before a reload, gone from under an item still showing it
+        if (entry.image || typeof entry.preview !== "string")
             return false;
 
         // Previews are cut off with an ellipsis if too long

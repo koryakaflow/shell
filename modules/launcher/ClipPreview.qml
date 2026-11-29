@@ -27,10 +27,11 @@ Item {
 
     // A copied image or video file (its path, or a file:// URI to it) is previewed like an image.
     // With several files, the first one.
+    // Known from the list's preview of it already, so it isn't shown as text while the text loads
     readonly property string mediaUri: {
-        if (!textLoaded || shown?.image)
+        if (!shown || shown.image)
             return "";
-        const first = fullText.trim().split("\n")[0].trim();
+        const first = (textLoaded ? fullText : shown.preview).trim().split("\n")[0].trim();
         if (first.startsWith("file://"))
             return first;
         return first.startsWith("/") ? `file://${encodeURI(first)}` : "";
@@ -47,6 +48,8 @@ Item {
     readonly property string mediaSource: mediaKind === "image" ? mediaUri : mediaKind === "video" && videoThumb ? `file://${videoThumb}` : ""
     // Only once it has loaded: a file that's gone or can't be read stays as text
     readonly property bool showsMedia: mediaKind !== "" && mediaImage.status === Image.Ready
+    // Neither the text nor the image until it's known which of them it is
+    readonly property bool mediaPending: mediaKind !== "" && (mediaImage.status === Image.Loading || thumbProc.running)
 
     onMediaUriChanged: {
         videoThumb = "";
@@ -197,7 +200,7 @@ Item {
                 ClipRect {
                     anchors.fill: parent
 
-                    visible: !!root.shown && !root.shown.image && !root.showsMedia
+                    visible: !!root.shown && !root.shown.image && !root.showsMedia && !root.mediaPending
                     radius: Tokens.rounding.medium
                     color: Colours.palette.m3surfaceContainerLowest
 

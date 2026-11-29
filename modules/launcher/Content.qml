@@ -105,6 +105,10 @@ Item {
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
         placeholderText: Tr.tr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+        // Opened straight into a mode (i.e. by the clipboard shortcut), the lists are made in that
+        // mode rather than made as the app list and then turned into it. Taken over by the text as
+        // the prefill is applied.
+        text: root.screenState.launcherPrefill
 
         onAccepted: {
             if (list.showPicker) {
@@ -209,11 +213,13 @@ Item {
         onTextChanged: root.screenState.launcherText = text
 
         Connections {
+            // Not cleared as it closes, so it goes away in the mode it was in rather than turning back
+            // into the app list on its way out. It's made anew the next time it opens.
             function onLauncherChanged(): void {
-                if (!root.screenState.launcher)
+                if (root.screenState.launcher) {
                     search.text = "";
-                else
                     root.applyPrefill();
+                }
             }
 
             function onLauncherPrefillChanged(): void {
