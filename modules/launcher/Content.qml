@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
@@ -26,6 +27,25 @@ Item {
         search.text = screenState.launcherPrefill;
         search.cursorPosition = search.text.length;
         screenState.launcherPrefill = "";
+    }
+
+    // Returns whether the key was handled
+    function handleDownloadsKey(event: var): bool {
+        if (!(event.modifiers & Qt.AltModifier))
+            return false;
+
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (Downloads.startAudio())
+                screenState.launcher = false;
+        } else if (event.key === Qt.Key_C) {
+            Quickshell.execDetached(["wl-copy", Downloads.info?.webpage_url || Downloads.url]);
+        } else if (event.key === Qt.Key_X) {
+            Downloads.clearFinished();
+        } else {
+            return false;
+        }
+
+        return true;
     }
 
     // Returns whether the key was handled
@@ -126,6 +146,9 @@ Item {
                 } else if (list.showClipboard) {
                     Clipboard.copy(currentItem.modelData);
                     root.screenState.launcher = false;
+                } else if (list.showDownloads) {
+                    if (Downloads.activate(currentItem.modelData))
+                        root.screenState.launcher = false;
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (text.startsWith(`${GlobalConfig.launcher.actionPrefix}calc `))
                         currentItem.onClicked();
@@ -159,6 +182,11 @@ Item {
 
         Keys.onPressed: event => {
             if (list.showClipboard && root.handleClipboardKey(event)) {
+                event.accepted = true;
+                return;
+            }
+
+            if (list.showDownloads && root.handleDownloadsKey(event)) {
                 event.accepted = true;
                 return;
             }

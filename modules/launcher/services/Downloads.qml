@@ -1,0 +1,378 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Caelestia
+import Caelestia.Config
+import qs.services
+import qs.utils
+
+// Downloads videos and audio with yt-dlp, for the launcher's downloads mode ("dl"). Fetches what's
+// behind a link (a video, or a playlist), offers ways to download it, and runs the downloads in
+// the background, keeping track of them.
+Singleton {
+    id: root
+
+    // Where downloads go
+    property string downloadDir: `${Paths.home}/Downloads`
+    // Browser to take cookies from, for sites that need a login (or to look like one), as yt-dlp's
+    // --cookies-from-browser takes it ("browser:profile path"), a cookies.txt file, or empty for none
+    property string cookies: `firefox:${Paths.home}/.config/zen/kbr9e24q.Default (release)`
+    // A user agent, "impersonate:<target>" to have yt-dlp impersonate a browser, or empty for none
+    property string userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+
+    // The link being looked at, what's behind it once fetched (null until then), and what went wrong
+    property string url
+    property var info: null
+    property bool loading
+    property string error
+    // Every format of the video, not just the presets
+    property bool showAllFormats
+    // Cookies can break a site that works without them (YouTube, which then wants tokens it can't
+    // get), so a link that fails with them is tried without, and downloaded the same way
+    property bool withoutCookies
+
+    // Downloads started this session, newest first
+    property var jobs: []
+    readonly property int runningJobs: jobs.filter(j => j.running).length
+
+    readonly property var options: info ? buildOptions(info, showAllFormats) : []
+
+    function query(search: string): var {
+        return options;
+    }
+
+    // Arguments every yt-dlp call gets
+    function commonArgs(): var {
+        const args = ["--no-warnings"];
+
+        const cookies = withoutCookies ? "" : root.cookies.trim();
+        if (cookies.endsWith(".txt"))
+            args.push("--cookies", Paths.absolutePath(cookies));
+        else if (cookies)
+            args.push("--cookies-from-browser", cookies);
+
+        const ua = userAgent.trim();
+        if (ua.toLowerCase().startsWith("impersonate:"))
+            args.push("--impersonate", ua.slice("impersonate:".length).trim());
+        else if (ua)
+            args.push("--user-agent", ua);
+
+        return args;
+    }
+
+    // Looks at a link, after a moment so typing or pasting one in doesn't fetch every bit of it
+    function setUrl(link: string): void {
+        link = link.trim();
+        if (link === url)
+            return;
+
+        url = link;
+        info = null;
+        error = "";
+        showAllFormats = false;
+        withoutCookies = false;
+        fetchProc.running = false;
+        loading = /^https?:\/\/\S+$/.test(link);
+        if (loading)
+            fetchTimer.restart();
+        else
+            fetchTimer.stop();
+    }
+
+    function formatSize(bytes: real): string {
+        if (!bytes)
+            return "";
+        if (bytes >= 1024 ** 3)
+            return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+        if (bytes >= 1024 ** 2)
+            return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+        return `${Math.round(bytes / 1024)} KB`;
+    }
+
+    function formatDuration(seconds: real): string {
+        if (!seconds)
+            return "";
+        seconds = Math.round(seconds);
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor(seconds % 3600 / 60);
+        const s = String(seconds % 60).padStart(2, "0");
+        return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+    }
+
+    function sizeOf(format: var): real {
+        return format?.filesize || format?.filesize_approx || 0;
+    }
+
+    // The ways to download what's behind the link: presets first, then (when asked for) every format
+    function buildOptions(info: var, all: bool): var {
+        if (info._type === "playlist") {
+            const entries = info.entries ?? [];
+            return [
+                {
+                    kind: "playlist",
+                    icon: "playlist_play",
+                    label: `Download all (${entries.length} items)`,
+                    detail: "Best quality, MP4",
+                    args: ["--yes-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                    target: info.webpage_url || url
+                },
+                {
+                    kind: "playlist",
+                    icon: "library_music",
+                    label: `Download all as audio (${entries.length} items)`,
+                    detail: "MP3",
+                    args: ["--yes-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
+                    target: info.webpage_url || url
+                },
+                ...entries.map((e, i) => ({
+                        kind: "entry",
+                        icon: "movie",
+                        label: e.title || `Item ${i + 1}`,
+                        detail: [`#${i + 1}`, formatDuration(e.duration), e.uploader ?? e.channel ?? ""].filter(Boolean).join(" • "),
+                        args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                        target: e.url || e.webpage_url
+                    }))
+            ];
+        }
+
+        const formats = info.formats ?? [];
+        const videos = formats.filter(f => f.vcodec && f.vcodec !== "none" && f.ext !== "mhtml");
+        const audios = formats.filter(f => (!f.vcodec || f.vcodec === "none") && f.acodec && f.acodec !== "none");
+        const bestAudio = audios.reduce((best, f) => (f.abr ?? 0) > (best?.abr ?? 0) ? f : best, null);
+        const target = info.webpage_url || url;
+        const out = [];
+
+        const best = videos.reduce((best, f) => (f.height ?? 0) * 1000 + (f.fps ?? 0) > (best?.height ?? 0) * 1000 + (best?.fps ?? 0) ? f : best, null);
+        out.push({
+            kind: "video",
+            icon: "high_quality",
+            label: "Best quality",
+            detail: [best?.height ? `${best.height}p${best.fps > 30 ? Math.round(best.fps) : ""}` : "", "MP4", formatSize(sizeOf(best) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
+            args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+            target
+        });
+
+        // One per resolution, at its best frame rate
+        const heights = [...new Set(videos.map(f => f.height).filter(h => h))].sort((a, b) => b - a);
+        for (const height of heights) {
+            const atHeight = videos.filter(f => f.height === height);
+            const top = atHeight.reduce((best, f) => (f.fps ?? 0) > (best?.fps ?? 0) ? f : best, null);
+            const fps = top?.fps > 30 ? Math.round(top.fps) : "";
+            out.push({
+                kind: "video",
+                icon: "movie",
+                label: `${height}p${fps}`,
+                detail: ["MP4", formatSize(sizeOf(top) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
+                args: ["--no-playlist", "-f", `bv*[height=${height}]+ba/b[height=${height}]/bv*[height<=${height}]+ba/b`, "--merge-output-format", "mp4"],
+                target
+            });
+        }
+
+        out.push({
+            kind: "audio",
+            icon: "music_note",
+            label: "Audio only",
+            detail: ["MP3", bestAudio?.abr ? `${Math.round(bestAudio.abr)} kbps` : "", formatSize(sizeOf(bestAudio))].filter(Boolean).join(" • "),
+            args: ["--no-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
+            target
+        });
+
+        if (!all) {
+            if (formats.length > 0)
+                out.push({
+                    kind: "more",
+                    icon: "unfold_more",
+                    label: "Show all formats",
+                    detail: `${formats.length} formats`
+                });
+            return out;
+        }
+
+        // Newest (usually best) last in yt-dlp's list, so reversed
+        for (const f of [...formats].reverse()) {
+            if (f.ext === "mhtml")
+                continue;
+            const isVideo = f.vcodec && f.vcodec !== "none";
+            const hasAudio = f.acodec && f.acodec !== "none";
+            const res = isVideo ? (f.height ? `${f.height}p${f.fps ? Math.round(f.fps) : ""}` : (f.resolution || "Video")) : "Audio";
+            const rate = f.tbr ? (f.tbr > 1000 ? `${(f.tbr / 1000).toFixed(1)} Mbps` : `${Math.round(f.tbr)} kbps`) : "";
+            out.push({
+                kind: isVideo ? "video" : "audio",
+                icon: isVideo ? (hasAudio ? "video_file" : "videocam") : "audio_file",
+                label: `${res} • ${f.ext}`,
+                detail: [f.format_note, [f.vcodec, f.acodec].filter(c => c && c !== "none").join(" + "), rate, formatSize(sizeOf(f)), f.format_id].filter(Boolean).join(" • "),
+                // A video without sound gets the best audio along with it
+                args: ["--no-playlist", "-f", isVideo && !hasAudio ? `${f.format_id}+ba/${f.format_id}` : f.format_id].concat(isVideo && !hasAudio ? ["--merge-output-format", "mp4"] : []),
+                target
+            });
+        }
+        return out;
+    }
+
+    // Runs an option: starts its download, or does what it says
+    function activate(option: var): bool {
+        if (!option)
+            return false;
+        if (option.kind === "more") {
+            showAllFormats = true;
+            return false;
+        }
+
+        start(option);
+        return true;
+    }
+
+    // The quickest way to get just the sound of what's behind the link
+    function startAudio(): bool {
+        return activate(options.find(o => o.kind === "audio" || (o.kind === "playlist" && o.icon === "library_music")));
+    }
+
+    function start(option: var): void {
+        const job = jobComp.createObject(root, {
+            title: info?.title || option.label,
+            label: option.label,
+            command: ["yt-dlp", ...commonArgs(), ...option.args, "--newline", "--progress", "--progress-template", "download:PROGRESS %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s", "--print", "after_move:FILE %(filepath)s", "-P", Paths.absolutePath(downloadDir), "-o", "%(title).150B [%(id)s].%(ext)s", "--", option.target]
+        });
+        jobs = [job, ...jobs];
+        job.running = true;
+        Toaster.toast("Download started", job.title, "download");
+    }
+
+    function cancel(job: var): void {
+        if (!job?.running)
+            return;
+        job.cancelled = true;
+        job.signal(15);
+    }
+
+    function clearFinished(): void {
+        const done = jobs.filter(j => !j.running);
+        jobs = jobs.filter(j => j.running);
+        for (const job of done)
+            job.destroy();
+    }
+
+    Timer {
+        id: fetchTimer
+
+        interval: 400
+        onTriggered: root.fetch()
+    }
+
+    function fetch(): void {
+        error = "";
+        loading = true;
+        fetchProc.exec(["yt-dlp", ...commonArgs(), "-J", "--flat-playlist", "--no-playlist", "--", url]);
+    }
+
+    Process {
+        id: fetchProc
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text.trim())
+                    return;
+                try {
+                    root.info = JSON.parse(text);
+                } catch (e) {
+                    root.error = "Couldn't read what yt-dlp found";
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const err = text.split("\n").filter(l => l.startsWith("ERROR:")).pop();
+                if (err)
+                    root.error = err.replace(/^ERROR:\s*(\[[^\]]*\]\s*)?/, "");
+            }
+        }
+        onExited: code => {
+            if (code !== 0 && !root.withoutCookies && root.cookies.trim()) {
+                root.withoutCookies = true;
+                root.fetch();
+                return;
+            }
+
+            root.loading = false;
+            if (code !== 0 && !root.error)
+                root.error = `yt-dlp failed (exit code ${code})`;
+        }
+    }
+
+    Component {
+        id: jobComp
+
+        Process {
+            id: job
+
+            property string title
+            property string label
+            property real progress
+            property string speed
+            property string eta
+            property string file
+            property string error
+            property bool failed
+            property bool done
+            property bool cancelled
+
+            stdout: SplitParser {
+                onRead: line => {
+                    if (line.startsWith("PROGRESS ")) {
+                        const [percent, speed, eta] = line.slice(9).split("|").map(s => s.trim());
+                        job.progress = (parseFloat(percent) || 0) / 100;
+                        job.speed = speed === "Unknown B/s" || speed === "NA" ? "" : speed;
+                        job.eta = eta === "Unknown" || eta === "NA" ? "" : eta;
+                    } else if (line.startsWith("FILE ")) {
+                        job.file = line.slice(5).trim();
+                    }
+                }
+            }
+            stderr: SplitParser {
+                onRead: line => {
+                    if (line.startsWith("ERROR:"))
+                        job.error = line.replace(/^ERROR:\s*(\[[^\]]*\]\s*)?/, "");
+                }
+            }
+            onExited: code => {
+                job.done = code === 0;
+                job.failed = !job.done;
+                if (job.done) {
+                    job.progress = 1;
+                    root.notifyProc.createObject(root, {
+                        job
+                    });
+                } else if (job.cancelled) {
+                    Toaster.toast("Download cancelled", job.title, "cancel");
+                } else {
+                    Toaster.toast("Download failed", job.error || job.title, "error");
+                }
+            }
+        }
+    }
+
+    // A notification for a finished download, with what to do with it
+    property Component notifyProc: Component {
+        Process {
+            id: notify
+
+            required property var job
+
+            running: true
+            command: ["notify-send", "-a", "Downloads", "-i", "folder-download", "-A", "open=Open", "-A", "folder=Show in folder", "Download finished", job.file ? job.file.split("/").pop() : job.title]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    const action = text.trim();
+                    const file = notify.job.file;
+                    if (action === "open" && file)
+                        Quickshell.execDetached(["xdg-open", file]);
+                    else if (action === "folder")
+                        Quickshell.execDetached(file ? ["dbus-send", "--session", "--dest=org.freedesktop.FileManager1", "--type=method_call", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems", `array:string:file://${file}`, "string:"] : ["xdg-open", Paths.absolutePath(root.downloadDir)]);
+                }
+            }
+            onExited: destroy()
+        }
+    }
+}

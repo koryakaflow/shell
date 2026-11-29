@@ -267,6 +267,7 @@ Searcher {
     Component.onCompleted: {
         pruneProc.running = true;
         reload();
+        refreshActive();
     }
 
     // Kept up to date as things are copied, so it opens on the entries as they are rather than on

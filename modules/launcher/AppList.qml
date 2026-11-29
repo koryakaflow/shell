@@ -34,7 +34,7 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            for (const action of ["calc", "scheme", "variant", "clip"])
+            for (const action of ["calc", "scheme", "variant", "clip", "dl"])
                 if (text.startsWith(`${prefix}${action} `) && (action !== "clip" || GlobalConfig.launcher.clipboard.enabled))
                     return action;
 
@@ -76,6 +76,8 @@ StyledListView {
             return M3Variants.query(text);
         case "clip":
             return Clipboard.query(text);
+        case "dl":
+            return Downloads.query(text);
         default:
             return Apps.search(text);
         }
@@ -174,6 +176,13 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: clipItem
+            }
+        },
+        State {
+            name: "dl"
+
+            PropertyChanges {
+                root.delegate: dlItem
             }
         }
     ]
@@ -340,6 +349,14 @@ StyledListView {
         id: clipItem
 
         ClipItem {
+            list: root
+        }
+    }
+
+    Component {
+        id: dlItem
+
+        DlItem {
             list: root
         }
     }

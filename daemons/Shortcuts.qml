@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components.misc
 import qs.services
 import qs.modules.nexus
+import qs.modules.launcher.services
 
 Scope {
     id: root
@@ -120,6 +121,28 @@ Scope {
         name: "launcherInterrupt"
         description: "Interrupt launcher keybind"
         onPressed: root.launcherInterrupted = true
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "download"
+        description: "Toggle downloads, with the link in the clipboard if there is one"
+        onPressed: {
+            if (root.hasFullscreen || !Config.launcher.enabled)
+                return;
+
+            const screenState = ShellState.forActive();
+            const prefix = `${GlobalConfig.launcher.actionPrefix}dl `;
+            if (screenState.launcher && screenState.launcherText.startsWith(prefix)) {
+                screenState.launcher = false;
+                return;
+            }
+
+            const copied = Clipboard.activeClipboard.kind === "text" ? Clipboard.activeClipboard.text.trim() : "";
+            screenState.launcherPrefill = prefix + (/^https?:\/\/\S+$/.test(copied) ? copied : "");
+            screenState.launcher = true;
+        }
     }
 
     // qmllint disable unresolved-type
