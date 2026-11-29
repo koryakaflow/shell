@@ -40,8 +40,13 @@ Singleton {
     property var entryInfo: null
     property bool entryLoading
     property string entryError
-    // The row for the list to select as the options change
-    property int preferredIndex
+    // The playlist item for the list to select as the options change (-1 for the top)
+    property int selectedEntry: -1
+    // When the last item expanded, for its options to grow out only then
+    property real expandedAt
+    // The item collapsing, whose options stay (shrinking away) until they've gone
+    property int collapsingEntry: -1
+    property var collapsingRows: []
 
     // Rows are made once and kept, so expanding an item only adds its options and collapsing it only
     // takes them away: the list sees the rest as the same rows, rather than all of them new
@@ -53,10 +58,18 @@ Singleton {
     readonly property var expandedRows: openEntry < 0 ? [] : childRows[openEntry] ?? (statusRow ? [statusRow] : [])
 
     readonly property var options: {
-        if (openEntry < 0)
-            return baseRows;
-        const at = baseRows.findIndex(r => r.kind === "entry" && r.index === openEntry);
-        return [...baseRows.slice(0, at + 1), ...expandedRows, ...baseRows.slice(at + 1)];
+        let rows = baseRows;
+        if (collapsingEntry >= 0)
+            rows = insertAfter(rows, collapsingEntry, collapsingRows);
+        if (openEntry >= 0)
+            rows = insertAfter(rows, openEntry, expandedRows);
+        return rows;
+    }
+
+    // Rows put under a playlist item's
+    function insertAfter(rows: var, entry: int, extra: var): var {
+        const at = rows.findIndex(r => r.kind === "entry" && r.index === entry);
+        return at < 0 ? rows : [...rows.slice(0, at + 1), ...extra, ...rows.slice(at + 1)];
     }
 
     onInfoChanged: {
@@ -97,7 +110,10 @@ Singleton {
         info = null;
         error = "";
         closeEntry();
-        preferredIndex = 0;
+        collapseTimer.stop();
+        collapsingEntry = -1;
+        collapsingRows = [];
+        selectedEntry = -1;
         withoutCookies = false;
         fetchProc.running = false;
         loading = /^https?:\/\/\S+$/.test(link);
@@ -156,7 +172,19 @@ Singleton {
         if (!entry)
             return;
 
-        preferredIndex = 3 + index + 1; // Its Best quality (after the playlist's own three rows), so Enter twice downloads it at its best
+        if (index === openEntry)
+            return;
+        // The one expanded collapses (or one collapsing goes at once, if it's this one again)
+        if (openEntry >= 0)
+            collapse();
+        if (index === collapsingEntry) {
+            collapseTimer.stop();
+            collapsingEntry = -1;
+            collapsingRows = [];
+        }
+
+        selectedEntry = index;
+        expandedAt = Date.now();
         openEntry = index;
         entryError = "";
         entryProc.running = false;
@@ -176,6 +204,7 @@ Singleton {
             statusRow = {
                 kind: "status",
                 child: true,
+                owner: index,
                 icon: "cloud_sync",
                 label: "Fetching formats…",
                 thumbnail: thumbnailOf(entry)
@@ -192,6 +221,8 @@ Singleton {
 
     // Makes the expanded item's options, once it's known what's behind it
     function keepEntryRows(): void {
+        // They grow out as they come, even when that's a while after it expanded (fetched)
+        expandedAt = Date.now();
         const rows = Object.assign({}, childRows);
         rows[openEntry] = entryOptions();
         childRows = rows;
@@ -201,8 +232,26 @@ Singleton {
     function closeItem(): void {
         if (openEntry < 0)
             return;
-        preferredIndex = 3 + openEntry;
+        selectedEntry = openEntry;
+        collapse();
+    }
+
+    // Its options shrink away, then go
+    function collapse(): void {
+        collapsingEntry = openEntry;
+        collapsingRows = expandedRows;
+        collapseTimer.restart();
         closeEntry();
+    }
+
+    Timer {
+        id: collapseTimer
+
+        interval: Tokens.anim.durations.normal
+        onTriggered: {
+            root.collapsingEntry = -1;
+            root.collapsingRows = [];
+        }
     }
 
     function toggleItem(index: int): void {
@@ -232,7 +281,8 @@ Singleton {
         const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(openEntry + 1)];
         return videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url).map(o => Object.assign(o, {
                 thumbnail,
-                child: true
+                child: true,
+                owner: openEntry
             }));
     }
 
@@ -467,6 +517,7 @@ Singleton {
                 root.statusRow = {
                     kind: "status",
                     child: true,
+                    owner: root.openEntry,
                     icon: "error",
                     label: "Couldn't get the formats",
                     detail: root.entryError,

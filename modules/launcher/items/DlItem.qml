@@ -14,12 +14,51 @@ Item {
     required property var modelData
     required property var list
 
-    implicitHeight: Tokens.sizes.launcher.itemHeight
+    // The row itself, for the list's highlight; the gap under it is part of it (the list has none
+    // here), so it grows and shrinks along with it
+    readonly property real rowHeight: Tokens.sizes.launcher.itemHeight
+    readonly property bool isChild: modelData?.child ?? false
+
+    // An expanded item's options grow out under it and shrink back as it collapses, pushing the rows
+    // below along as they do, rather than the rows sliding over them. Only just after it expands:
+    // one coming back into view as the list scrolls is there at once.
+    property bool grown: !isChild || Date.now() - Downloads.expandedAt > 400
+    readonly property bool collapsing: isChild && Downloads.collapsingEntry === modelData?.owner
+    readonly property bool shown: grown && !collapsing
+
+    Component.onCompleted: {
+        if (!grown)
+            Qt.callLater(() => grown = true);
+    }
+
+    implicitHeight: shown ? rowHeight + Tokens.spacing.small : 0
+    opacity: shown ? 1 : 0
+    clip: true
 
     anchors.left: parent?.left
     anchors.right: parent?.right
 
+    Behavior on implicitHeight {
+        enabled: root.isChild
+
+        Anim {
+            type: Anim.Standard
+        }
+    }
+
+    Behavior on opacity {
+        enabled: root.isChild
+
+        Anim {
+            type: Anim.DefaultEffects
+        }
+    }
+
     StateLayer {
+        anchors.fill: undefined
+        width: parent.width
+        height: root.rowHeight
+
         radius: Tokens.rounding.large
         onClicked: {
             if (Downloads.activate(root.modelData))
@@ -28,11 +67,14 @@ Item {
     }
 
     Item {
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: Tokens.padding.small
+        height: root.rowHeight - Tokens.padding.small * 2
         // An expanded item's options are indented under it
         anchors.leftMargin: Tokens.padding.medium + (root.modelData?.child ? Tokens.padding.extraLarge : 0)
         anchors.rightMargin: Tokens.padding.medium
-        anchors.margins: Tokens.padding.small
 
         // Its thumbnail, if it has its own (what's behind the link, or an item of a playlist), else
         // an icon for what it downloads

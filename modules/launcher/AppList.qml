@@ -86,9 +86,11 @@ StyledListView {
     model: ScriptModel {
         values: root.resultsForText(root.displayText)
         onValuesChanged: {
-            // Downloads say where to be as they go into and out of a playlist item
+            // Downloads stay on the playlist item expanded or collapsed (wherever it ends up as the rows
+            // above it come and go), else go to the top
             if (root.state === "dl") {
-                root.currentIndex = Math.max(0, Math.min(Downloads.preferredIndex, values.length - 1));
+                const index = values.findIndex(r => r.kind === "entry" && r.index === Downloads.selectedEntry);
+                root.currentIndex = Math.max(0, index);
                 return;
             }
 
@@ -120,7 +122,8 @@ StyledListView {
 
         y: root.currentItem?.y ?? 0
         implicitWidth: root.width
-        implicitHeight: root.currentItem?.implicitHeight ?? 0
+        // Downloads' rows have the gap under them as part of them
+        implicitHeight: root.currentItem?.rowHeight ?? root.currentItem?.implicitHeight ?? 0
 
         Behavior on y {
             Anim {}
@@ -189,6 +192,8 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: dlItem
+                // In the rows, so an expanded item's options grow from nothing, gap and all
+                root.spacing: 0
             }
         }
     ]
@@ -255,10 +260,8 @@ StyledListView {
         flickable: root
     }
 
-    // Downloads add and take away an expanded item's options, which fade in and out as the rows
-    // around them move
     add: Transition {
-        enabled: !root.state || root.state === "dl"
+        enabled: !root.state
 
         Anim {
             type: Anim.DefaultEffects
@@ -269,7 +272,7 @@ StyledListView {
     }
 
     remove: Transition {
-        enabled: !root.state || root.state === "dl"
+        enabled: !root.state
 
         Anim {
             type: Anim.DefaultEffects
