@@ -101,6 +101,11 @@ Singleton {
         return format?.filesize || format?.filesize_approx || 0;
     }
 
+    // The best of a video's (or playlist's) thumbnails, if it has any
+    function thumbnailOf(item: var): string {
+        return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
+    }
+
     // The ways to download what's behind the link: what it is at the top (which downloads it at its
     // best), then presets, then every format
     function buildOptions(info: var): var {
@@ -108,6 +113,7 @@ Singleton {
             kind: "info",
             icon: info._type === "playlist" ? "playlist_play" : "smart_display",
             label: info.title || url,
+            thumbnail: thumbnailOf(info),
             detail: [info.uploader ?? info.channel ?? "", info._type === "playlist" ? `${info.entries?.length ?? 0} items` : formatDuration(info.duration)].filter(Boolean).join(" • "),
             target: info.webpage_url || url
         };
@@ -138,6 +144,7 @@ Singleton {
                         kind: "entry",
                         icon: "movie",
                         label: e.title || `Item ${i + 1}`,
+                        thumbnail: thumbnailOf(e),
                         detail: [`#${i + 1}`, formatDuration(e.duration), e.uploader ?? e.channel ?? ""].filter(Boolean).join(" • "),
                         args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
                         target: e.url || e.webpage_url

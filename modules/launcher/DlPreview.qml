@@ -65,7 +65,7 @@ Item {
                         anchors.fill: parent
 
                         asynchronous: true
-                        source: root.info?.thumbnail ?? root.info?.thumbnails?.[root.info.thumbnails.length - 1]?.url ?? ""
+                        source: Downloads.thumbnailOf(root.info)
                         sourceSize: Qt.size(640, 640)
                     }
                 }

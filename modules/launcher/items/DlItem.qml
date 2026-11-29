@@ -33,15 +33,41 @@ Item {
         anchors.rightMargin: Tokens.padding.medium
         anchors.margins: Tokens.padding.small
 
-        MaterialIcon {
+        // Its thumbnail, if it has its own (what's behind the link, or an item of a playlist), else
+        // an icon for what it downloads
+        Item {
             id: icon
 
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.height * 0.8
+            implicitWidth: parent.height * 0.8
+            implicitHeight: implicitWidth
 
-            text: root.modelData?.icon ?? "download"
-            color: root.modelData?.kind === "info" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
+            MaterialIcon {
+                anchors.centerIn: parent
+
+                visible: thumb.status !== Image.Ready
+                text: root.modelData?.icon ?? "download"
+                color: root.modelData?.kind === "info" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
+            }
+
+            ClipRect {
+                anchors.fill: parent
+
+                visible: thumb.status === Image.Ready
+                radius: Tokens.rounding.small
+
+                Image {
+                    id: thumb
+
+                    anchors.fill: parent
+
+                    asynchronous: true
+                    source: root.modelData?.thumbnail ?? ""
+                    sourceSize: Qt.size(128, 128)
+                    fillMode: Image.PreserveAspectCrop
+                }
+            }
         }
 
         Item {
