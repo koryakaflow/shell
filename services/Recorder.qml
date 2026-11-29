@@ -28,12 +28,6 @@ Singleton {
         checkProc.running = true;
     }
 
-    // The recorder it starts inherits its output, so not into a pipe of ours: that closes once the
-    // command exits, and the recorder, writing its stats every second, dies on the broken pipe
-    function record(args: list<string>): void {
-        commandProc.exec(["sh", "-c", 'exec caelestia record "$@" >/dev/null 2>&1', "sh", ...args]);
-    }
-
     function togglePause(): void {
         needsPause = true;
         checkProc.running = true;
@@ -58,14 +52,14 @@ Singleton {
             const running = code === 0;
 
             if (running && root.needsStop) {
-                root.record([]);
+                commandProc.exec(["caelestia", "record"]);
                 props.running = false;
                 props.paused = false;
             } else if (running && root.needsPause) {
-                root.record(["-p"]);
+                commandProc.exec(["caelestia", "record", "-p"]);
                 props.paused = !props.paused;
             } else if (!running && root.needsStart) {
-                root.record(root.startArgs);
+                commandProc.exec(["caelestia", "record", ...root.startArgs]);
                 props.running = true;
                 props.paused = false;
                 props.elapsed = 0;
