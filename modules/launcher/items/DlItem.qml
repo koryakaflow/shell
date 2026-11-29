@@ -52,26 +52,18 @@ Item {
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
-            // At its own aspect ratio, fitted in, and rounded at its own edges
-            ClipRect {
-                readonly property real fit: thumb.implicitWidth > 0 && thumb.implicitHeight > 0 ? Math.min(icon.width / thumb.implicitWidth, icon.height / thumb.implicitHeight) : 0
+            // At its own aspect ratio, fitted in. Not rounded: as small as it is, a tall or wide one
+            // would come out as a pill.
+            Image {
+                id: thumb
 
-                anchors.centerIn: parent
-                width: thumb.implicitWidth * fit
-                height: thumb.implicitHeight * fit
+                anchors.fill: parent
 
-                visible: thumb.status === Image.Ready
-                radius: Tokens.rounding.small
-
-                Image {
-                    id: thumb
-
-                    anchors.fill: parent
-
-                    asynchronous: true
-                    source: root.modelData?.thumbnail ?? ""
-                    sourceSize: Qt.size(192, 192)
-                }
+                visible: status === Image.Ready
+                asynchronous: true
+                source: root.modelData?.thumbnail ?? ""
+                sourceSize: Qt.size(192, 192)
+                fillMode: Image.PreserveAspectFit
             }
         }
 
