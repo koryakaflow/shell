@@ -35,12 +35,13 @@ Item {
 
         // Its thumbnail, if it has its own (what's behind the link, or an item of a playlist), else
         // an icon for what it downloads
+        // As wide as a 16:9 thumbnail, so the text lines up whatever's beside it
         Item {
             id: icon
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: parent.height * 0.8
-            implicitHeight: implicitWidth
+            implicitHeight: parent.height * 0.8
+            implicitWidth: implicitHeight * 16 / 9
 
             MaterialIcon {
                 anchors.centerIn: parent
@@ -51,8 +52,13 @@ Item {
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
+            // At its own aspect ratio, fitted in, and rounded at its own edges
             ClipRect {
-                anchors.fill: parent
+                readonly property real fit: thumb.implicitWidth > 0 && thumb.implicitHeight > 0 ? Math.min(icon.width / thumb.implicitWidth, icon.height / thumb.implicitHeight) : 0
+
+                anchors.centerIn: parent
+                width: thumb.implicitWidth * fit
+                height: thumb.implicitHeight * fit
 
                 visible: thumb.status === Image.Ready
                 radius: Tokens.rounding.small
@@ -64,8 +70,7 @@ Item {
 
                     asynchronous: true
                     source: root.modelData?.thumbnail ?? ""
-                    sourceSize: Qt.size(128, 128)
-                    fillMode: Image.PreserveAspectCrop
+                    sourceSize: Qt.size(192, 192)
                 }
             }
         }
