@@ -38,7 +38,7 @@ Item {
                 screenState.launcher = false;
         } else if (event.modifiers !== Qt.NoModifier) {
             return false;
-        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && !option.expanded && search.cursorPosition === search.text.length) {
+        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && Downloads.openEntry !== option.index && search.cursorPosition === search.text.length) {
             // Expanding a playlist item, and collapsing it (the link isn't edited much here)
             Downloads.openItem(option.index);
         } else if (event.key === Qt.Key_Left && Downloads.openEntry >= 0) {

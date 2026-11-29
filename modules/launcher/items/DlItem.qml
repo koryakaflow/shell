@@ -77,7 +77,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             visible: root.modelData?.kind === "entry"
-            text: root.modelData?.expanded ? "expand_less" : "expand_more"
+            text: Downloads.openEntry === root.modelData?.index ? "expand_less" : "expand_more"
             color: Colours.palette.m3onSurfaceVariant
         }
 

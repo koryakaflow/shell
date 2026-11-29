@@ -255,8 +255,10 @@ StyledListView {
         flickable: root
     }
 
+    // Downloads add and take away an expanded item's options, which fade in and out as the rows
+    // around them move
     add: Transition {
-        enabled: !root.state
+        enabled: !root.state || root.state === "dl"
 
         Anim {
             type: Anim.DefaultEffects
@@ -267,7 +269,7 @@ StyledListView {
     }
 
     remove: Transition {
-        enabled: !root.state
+        enabled: !root.state || root.state === "dl"
 
         Anim {
             type: Anim.DefaultEffects

@@ -43,7 +43,26 @@ Singleton {
     // The row for the list to select as the options change
     property int preferredIndex
 
-    readonly property var options: info ? buildOptions(info) : []
+    // Rows are made once and kept, so expanding an item only adds its options and collapsing it only
+    // takes them away: the list sees the rest as the same rows, rather than all of them new
+    property var baseRows: []
+    // An expanded item's options by its index, kept for expanding it again
+    property var childRows: ({})
+    // Under the expanded item while its formats load, or if they couldn't be
+    property var statusRow: null
+    readonly property var expandedRows: openEntry < 0 ? [] : childRows[openEntry] ?? (statusRow ? [statusRow] : [])
+
+    readonly property var options: {
+        if (openEntry < 0)
+            return baseRows;
+        const at = baseRows.findIndex(r => r.kind === "entry" && r.index === openEntry);
+        return [...baseRows.slice(0, at + 1), ...expandedRows, ...baseRows.slice(at + 1)];
+    }
+
+    onInfoChanged: {
+        childRows = {};
+        baseRows = info ? buildOptions(info) : [];
+    }
 
     function query(search: string): var {
         return options;
@@ -142,15 +161,40 @@ Singleton {
         entryError = "";
         entryProc.running = false;
 
+        statusRow = null;
+        if (childRows[index])
+            return;
+
         const link = entryLink(entry, info);
         if (entry.formats?.length > 0 || !link) {
             entryInfo = entry;
             entryLoading = false;
+            keepEntryRows();
         } else {
             entryInfo = null;
             entryLoading = true;
-            entryProc.exec(["yt-dlp", ...commonArgs(), "-J", "--no-playlist", "--", link]);
+            statusRow = {
+                kind: "status",
+                child: true,
+                icon: "cloud_sync",
+                label: "Fetching formats…",
+                thumbnail: thumbnailOf(entry)
+            };
+            fetchEntry();
         }
+    }
+
+    function fetchEntry(): void {
+        entryError = "";
+        entryLoading = true;
+        entryProc.exec(["yt-dlp", ...commonArgs(), "-J", "--no-playlist", "--", entryLink(info.entries[openEntry], info)]);
+    }
+
+    // Makes the expanded item's options, once it's known what's behind it
+    function keepEntryRows(): void {
+        const rows = Object.assign({}, childRows);
+        rows[openEntry] = entryOptions();
+        childRows = rows;
     }
 
     // Collapses the expanded item, selecting it
@@ -174,6 +218,7 @@ Singleton {
         entryInfo = null;
         entryLoading = false;
         entryError = "";
+        statusRow = null;
     }
 
     // The expanded playlist item's options, to go under it
@@ -182,27 +227,12 @@ Singleton {
         const link = entryLink(entry, info);
         const thumbnail = thumbnailOf(entryInfo) || thumbnailOf(entry);
 
-        if (entryLoading)
-            return [{
-                    kind: "status",
-                    icon: "cloud_sync",
-                    label: "Fetching formats…",
-                    thumbnail
-                }];
-        if (entryError)
-            return [{
-                    kind: "status",
-                    icon: "error",
-                    label: "Couldn't get the formats",
-                    detail: entryError,
-                    thumbnail
-                }];
-
         // Items without a link of their own (i.e. Instagram stories, which link to the whole
         // highlight) are picked out of the playlist by their number
         const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(openEntry + 1)];
         return videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url).map(o => Object.assign(o, {
-                thumbnail
+                thumbnail,
+                child: true
             }));
     }
 
@@ -240,9 +270,9 @@ Singleton {
                     args: ["--yes-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
                     target: info.webpage_url || url
                 },
-                ...entries.reduce((out, e, i) => {
+                ...entries.map((e, i) => {
                     const link = entryLink(e, info);
-                    const row = {
+                    return {
                         kind: "entry",
                         index: i,
                         icon: "movie",
@@ -254,14 +284,9 @@ Singleton {
                         // their own (i.e. Instagram stories, which link to the whole highlight) are
                         // picked out of the playlist by their number.
                         args: (link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(i + 1)]).concat(["-f", "bv*+ba/b", "--merge-output-format", "mp4"]),
-                        target: link || info.webpage_url || url,
-                        expanded: i === openEntry
+                        target: link || info.webpage_url || url
                     };
-                    // Its options under it, as it's expanded
-                    return out.concat(i === openEntry ? [row, ...entryOptions().map(o => Object.assign(o, {
-                                    child: true
-                                }))] : [row]);
-                }, [])
+                })
             ];
         }
 
@@ -411,6 +436,9 @@ Singleton {
                 } catch (e) {
                     root.entryError = "Couldn't read what yt-dlp found";
                 }
+                // If it's already exited, which would have been waiting for this
+                if (!root.entryLoading && root.entryInfo && root.openEntry >= 0 && !root.childRows[root.openEntry])
+                    root.keepEntryRows();
             }
         }
         stderr: StdioCollector {
@@ -421,9 +449,31 @@ Singleton {
             }
         }
         onExited: code => {
+            // Like the link itself, tried without the cookies if it fails with them (the playlist
+            // may have worked with them, a YouTube channel's does, but its videos don't)
+            if (code !== 0 && !root.withoutCookies && root.cookies.trim() && root.openEntry >= 0) {
+                root.withoutCookies = true;
+                root.fetchEntry();
+                return;
+            }
+
             root.entryLoading = false;
             if (code !== 0 && !root.entryError)
                 root.entryError = `yt-dlp failed (exit code ${code})`;
+
+            if (root.openEntry < 0)
+                return;
+            if (root.entryError)
+                root.statusRow = {
+                    kind: "status",
+                    child: true,
+                    icon: "error",
+                    label: "Couldn't get the formats",
+                    detail: root.entryError,
+                    thumbnail: root.statusRow?.thumbnail ?? ""
+                };
+            else if (root.entryInfo)
+                root.keepEntryRows();
         }
     }
 

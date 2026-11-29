@@ -325,7 +325,10 @@ Item {
             }
         }
 
+        // Fades in, but goes at once as a list comes, rather than showing through it
         Behavior on opacity {
+            enabled: root.currentList?.count === 0
+
             Anim {
                 type: Anim.DefaultEffects
             }
