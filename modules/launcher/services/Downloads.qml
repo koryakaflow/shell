@@ -34,17 +34,16 @@ Singleton {
     // Downloads going on, newest first. Finished ones go, the notification saying how it went.
     property var jobs: []
 
-    // A playlist item opened to choose how to download it (its index, -1 for none), what's behind it
-    // (fetched if the playlist didn't have its formats), and the row to come back to
+    // The playlist item expanded to show how it can be downloaded (its index, -1 for none), and
+    // what's behind it (fetched if the playlist didn't have its formats)
     property int openEntry: -1
     property var entryInfo: null
     property bool entryLoading
     property string entryError
-    property int returnIndex
     // The row for the list to select as the options change
     property int preferredIndex
 
-    readonly property var options: info ? (openEntry >= 0 ? entryOptions() : buildOptions(info)) : []
+    readonly property var options: info ? buildOptions(info) : []
 
     function query(search: string): var {
         return options;
@@ -124,23 +123,21 @@ Singleton {
         return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
     }
 
-    // The thumbnail to show for an option: its own (a playlist item's), else the opened item's, else
-    // what's behind the link's, else (for a playlist without one, like an Instagram highlight) its
-    // first item's
+    // The thumbnail to show for an option: its own (a playlist item's, and its formats'), else what's
+    // behind the link's, else (for a playlist without one, like an Instagram highlight) its first
+    // item's
     function previewOf(option: var): string {
-        const opened = openEntry >= 0 ? thumbnailOf(entryInfo) || thumbnailOf(info?.entries?.[openEntry]) : "";
-        return option?.thumbnail || opened || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
+        return option?.thumbnail || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
     }
 
-    // Opens a playlist item to choose how to download it, fetching its formats if the playlist
-    // doesn't have them (YouTube's, listed flat)
+    // Expands a playlist item to show how it can be downloaded (collapsing the one that was), fetching
+    // its formats if the playlist doesn't have them (YouTube's, listed flat)
     function openItem(index: int): void {
         const entry = info?.entries?.[index];
         if (!entry)
             return;
 
-        returnIndex = 3 + index; // After the playlist's own three rows
-        preferredIndex = 1; // Best quality, so Enter twice downloads it at its best
+        preferredIndex = 3 + index + 1; // Its Best quality (after the playlist's own three rows), so Enter twice downloads it at its best
         openEntry = index;
         entryError = "";
         entryProc.running = false;
@@ -156,12 +153,19 @@ Singleton {
         }
     }
 
-    // Back to the playlist, on the item that was opened
+    // Collapses the expanded item, selecting it
     function closeItem(): void {
         if (openEntry < 0)
             return;
-        preferredIndex = returnIndex;
+        preferredIndex = 3 + openEntry;
         closeEntry();
+    }
+
+    function toggleItem(index: int): void {
+        if (openEntry === index)
+            closeItem();
+        else
+            openItem(index);
     }
 
     function closeEntry(): void {
@@ -172,36 +176,34 @@ Singleton {
         entryError = "";
     }
 
-    // The opened playlist item's options, under a row back to the playlist
+    // The expanded playlist item's options, to go under it
     function entryOptions(): var {
         const entry = info.entries[openEntry];
         const link = entryLink(entry, info);
-        const back = {
-            kind: "back",
-            icon: "arrow_back",
-            label: entry.title || `Item ${openEntry + 1}`,
-            detail: "Back to the playlist",
-            thumbnail: thumbnailOf(entryInfo) || thumbnailOf(entry)
-        };
+        const thumbnail = thumbnailOf(entryInfo) || thumbnailOf(entry);
 
         if (entryLoading)
-            return [back, {
+            return [{
                     kind: "status",
                     icon: "cloud_sync",
-                    label: "Fetching formats…"
+                    label: "Fetching formats…",
+                    thumbnail
                 }];
         if (entryError)
-            return [back, {
+            return [{
                     kind: "status",
                     icon: "error",
                     label: "Couldn't get the formats",
-                    detail: entryError
+                    detail: entryError,
+                    thumbnail
                 }];
 
         // Items without a link of their own (i.e. Instagram stories, which link to the whole
         // highlight) are picked out of the playlist by their number
         const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(openEntry + 1)];
-        return [back, ...videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url)];
+        return videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url).map(o => Object.assign(o, {
+                thumbnail
+            }));
     }
 
     // The ways to download what's behind the link: what it is at the top (which downloads it at its
@@ -238,9 +240,9 @@ Singleton {
                     args: ["--yes-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
                     target: info.webpage_url || url
                 },
-                ...entries.map((e, i) => {
+                ...entries.reduce((out, e, i) => {
                     const link = entryLink(e, info);
-                    return {
+                    const row = {
                         kind: "entry",
                         index: i,
                         icon: "movie",
@@ -252,9 +254,14 @@ Singleton {
                         // their own (i.e. Instagram stories, which link to the whole highlight) are
                         // picked out of the playlist by their number.
                         args: (link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(i + 1)]).concat(["-f", "bv*+ba/b", "--merge-output-format", "mp4"]),
-                        target: link || info.webpage_url || url
+                        target: link || info.webpage_url || url,
+                        expanded: i === openEntry
                     };
-                })
+                    // Its options under it, as it's expanded
+                    return out.concat(i === openEntry ? [row, ...entryOptions().map(o => Object.assign(o, {
+                                    child: true
+                                }))] : [row]);
+                }, [])
             ];
         }
 
@@ -333,17 +340,13 @@ Singleton {
         return out;
     }
 
-    // Runs an option: starts its download, or opens or leaves a playlist item. Whether a download
+    // Runs an option: starts its download, or expands or collapses a playlist item. Whether a download
     // started (and so the launcher can close).
     function activate(option: var): bool {
         if (!option || option.kind === "status")
             return false;
         if (option.kind === "entry") {
-            openItem(option.index);
-            return false;
-        }
-        if (option.kind === "back") {
-            closeItem();
+            toggleItem(option.index);
             return false;
         }
 

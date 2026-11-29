@@ -38,8 +38,8 @@ Item {
                 screenState.launcher = false;
         } else if (event.modifiers !== Qt.NoModifier) {
             return false;
-        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && search.cursorPosition === search.text.length) {
-            // Into a playlist item, and back out of it (the link isn't edited much here)
+        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && !option.expanded && search.cursorPosition === search.text.length) {
+            // Expanding a playlist item, and collapsing it (the link isn't edited much here)
             Downloads.openItem(option.index);
         } else if (event.key === Qt.Key_Left && Downloads.openEntry >= 0) {
             Downloads.closeItem();

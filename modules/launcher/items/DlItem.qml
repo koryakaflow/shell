@@ -29,7 +29,8 @@ Item {
 
     Item {
         anchors.fill: parent
-        anchors.leftMargin: Tokens.padding.medium
+        // An expanded item's options are indented under it
+        anchors.leftMargin: Tokens.padding.medium + (root.modelData?.child ? Tokens.padding.extraLarge : 0)
         anchors.rightMargin: Tokens.padding.medium
         anchors.margins: Tokens.padding.small
 
@@ -48,7 +49,7 @@ Item {
 
                 visible: thumb.status !== Image.Ready
                 text: root.modelData?.icon ?? "download"
-                color: root.modelData?.kind === "info" || root.modelData?.kind === "back" ? Colours.palette.m3primary : root.modelData?.kind === "status" && root.modelData?.icon === "error" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                color: root.modelData?.kind === "info" ? Colours.palette.m3primary : root.modelData?.kind === "status" && root.modelData?.icon === "error" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
@@ -61,14 +62,14 @@ Item {
 
                 visible: status === Image.Ready
                 asynchronous: true
-                // The way back shows its arrow; its thumbnail is for the preview
-                source: root.modelData?.kind === "back" ? "" : root.modelData?.thumbnail ?? ""
+                // An expanded item's options show their icons; their thumbnail (the item's) is for the preview
+                source: root.modelData?.child ? "" : root.modelData?.thumbnail ?? ""
                 sourceSize: Qt.size(192, 192)
                 fillMode: Image.PreserveAspectFit
             }
         }
 
-        // A playlist item opens to choose how to download it
+        // A playlist item expands to show how it can be downloaded
         MaterialIcon {
             id: chevron
 
@@ -76,7 +77,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             visible: root.modelData?.kind === "entry"
-            text: "chevron_right"
+            text: root.modelData?.expanded ? "expand_less" : "expand_more"
             color: Colours.palette.m3onSurfaceVariant
         }
 

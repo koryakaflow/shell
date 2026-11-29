@@ -182,7 +182,7 @@ Item {
                 HintButton {
                     visible: !!root.option && root.option.kind !== "status"
                     keys: "↵"
-                    label: root.option?.kind === "entry" ? "Open" : root.option?.kind === "back" ? "Back" : "Download"
+                    label: root.option?.kind === "entry" ? (root.option.expanded ? "Collapse" : "Expand") : "Download"
                     onClicked: {
                         if (Downloads.activate(root.option))
                             root.screenState.launcher = false;
