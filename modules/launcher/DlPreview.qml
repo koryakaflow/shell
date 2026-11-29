@@ -56,7 +56,8 @@ Item {
                     width: fitted.width
                     height: fitted.height
 
-                    visible: !!root.info && thumb.status === Image.Ready
+                    // Also while the next one loads, the last one still showing
+                    visible: !!root.info && (thumb.status === Image.Ready || thumb.status === Image.Loading && thumb.implicitWidth > 0)
                     radius: Tokens.rounding.medium
 
                     Image {
@@ -65,7 +66,9 @@ Item {
                         anchors.fill: parent
 
                         asynchronous: true
-                        source: Downloads.thumbnailOf(root.info)
+                        // The last one stays while moving through the list, rather than a blank in between
+                        retainWhileLoading: true
+                        source: Downloads.previewOf(root.option)
                         sourceSize: Qt.size(640, 640)
                     }
                 }

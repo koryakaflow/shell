@@ -112,6 +112,12 @@ Singleton {
         return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
     }
 
+    // The thumbnail to show for an option: its own (a playlist item's), else what's behind the link's,
+    // else (for a playlist without one, like an Instagram highlight) its first item's
+    function previewOf(option: var): string {
+        return option?.thumbnail || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
+    }
+
     // The ways to download what's behind the link: what it is at the top (which downloads it at its
     // best), then presets, then every format
     function buildOptions(info: var): var {
@@ -119,7 +125,7 @@ Singleton {
             kind: "info",
             icon: info._type === "playlist" ? "playlist_play" : "smart_display",
             label: info.title || url,
-            thumbnail: thumbnailOf(info),
+            thumbnail: thumbnailOf(info) || thumbnailOf(info.entries?.[0]),
             detail: [info.uploader ?? info.channel ?? "", info._type === "playlist" ? `${info.entries?.length ?? 0} items` : formatDuration(info.duration)].filter(Boolean).join(" • "),
             target: info.webpage_url || url
         };
