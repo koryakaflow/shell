@@ -27,17 +27,14 @@ Singleton {
     property var info: null
     property bool loading
     property string error
-    // Every format of the video, not just the presets
-    property bool showAllFormats
     // Cookies can break a site that works without them (YouTube, which then wants tokens it can't
     // get), so a link that fails with them is tried without, and downloaded the same way
     property bool withoutCookies
 
-    // Downloads started this session, newest first
+    // Downloads going on, newest first. Finished ones go, the notification saying how it went.
     property var jobs: []
-    readonly property int runningJobs: jobs.filter(j => j.running).length
 
-    readonly property var options: info ? buildOptions(info, showAllFormats) : []
+    readonly property var options: info ? buildOptions(info) : []
 
     function query(search: string): var {
         return options;
@@ -71,7 +68,6 @@ Singleton {
         url = link;
         info = null;
         error = "";
-        showAllFormats = false;
         withoutCookies = false;
         fetchProc.running = false;
         loading = /^https?:\/\/\S+$/.test(link);
@@ -105,11 +101,23 @@ Singleton {
         return format?.filesize || format?.filesize_approx || 0;
     }
 
-    // The ways to download what's behind the link: presets first, then (when asked for) every format
-    function buildOptions(info: var, all: bool): var {
+    // The ways to download what's behind the link: what it is at the top (which downloads it at its
+    // best), then presets, then every format
+    function buildOptions(info: var): var {
+        const header = {
+            kind: "info",
+            icon: info._type === "playlist" ? "playlist_play" : "smart_display",
+            label: info.title || url,
+            detail: [info.uploader ?? info.channel ?? "", info._type === "playlist" ? `${info.entries?.length ?? 0} items` : formatDuration(info.duration)].filter(Boolean).join(" • "),
+            target: info.webpage_url || url
+        };
+
         if (info._type === "playlist") {
             const entries = info.entries ?? [];
             return [
+                Object.assign(header, {
+                    args: ["--yes-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"]
+                }),
                 {
                     kind: "playlist",
                     icon: "playlist_play",
@@ -142,7 +150,9 @@ Singleton {
         const audios = formats.filter(f => (!f.vcodec || f.vcodec === "none") && f.acodec && f.acodec !== "none");
         const bestAudio = audios.reduce((best, f) => (f.abr ?? 0) > (best?.abr ?? 0) ? f : best, null);
         const target = info.webpage_url || url;
-        const out = [];
+        const out = [Object.assign(header, {
+                args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"]
+            })];
 
         const best = videos.reduce((best, f) => (f.height ?? 0) * 1000 + (f.fps ?? 0) > (best?.height ?? 0) * 1000 + (best?.fps ?? 0) ? f : best, null);
         out.push({
@@ -179,17 +189,6 @@ Singleton {
             target
         });
 
-        if (!all) {
-            if (formats.length > 0)
-                out.push({
-                    kind: "more",
-                    icon: "unfold_more",
-                    label: "Show all formats",
-                    detail: `${formats.length} formats`
-                });
-            return out;
-        }
-
         // Newest (usually best) last in yt-dlp's list, so reversed
         for (const f of [...formats].reverse()) {
             if (f.ext === "mhtml")
@@ -215,10 +214,6 @@ Singleton {
     function activate(option: var): bool {
         if (!option)
             return false;
-        if (option.kind === "more") {
-            showAllFormats = true;
-            return false;
-        }
 
         start(option);
         return true;
@@ -245,13 +240,6 @@ Singleton {
             return;
         job.cancelled = true;
         job.signal(15);
-    }
-
-    function clearFinished(): void {
-        const done = jobs.filter(j => !j.running);
-        jobs = jobs.filter(j => j.running);
-        for (const job of done)
-            job.destroy();
     }
 
     Timer {
@@ -314,8 +302,6 @@ Singleton {
             property string eta
             property string file
             property string error
-            property bool failed
-            property bool done
             property bool cancelled
 
             stdout: SplitParser {
@@ -337,18 +323,19 @@ Singleton {
                 }
             }
             onExited: code => {
-                job.done = code === 0;
-                job.failed = !job.done;
-                if (job.done) {
-                    job.progress = 1;
+                if (code === 0) {
                     root.notifyProc.createObject(root, {
-                        job
+                        title: job.title,
+                        file: job.file
                     });
                 } else if (job.cancelled) {
                     Toaster.toast("Download cancelled", job.title, "cancel");
                 } else {
                     Toaster.toast("Download failed", job.error || job.title, "error");
                 }
+
+                root.jobs = root.jobs.filter(j => j !== job);
+                job.destroy();
             }
         }
     }
@@ -358,14 +345,15 @@ Singleton {
         Process {
             id: notify
 
-            required property var job
+            required property string title
+            required property string file
 
             running: true
-            command: ["notify-send", "-a", "Downloads", "-i", "folder-download", "-A", "open=Open", "-A", "folder=Show in folder", "Download finished", job.file ? job.file.split("/").pop() : job.title]
+            command: ["notify-send", "-a", "Downloads", "-i", "folder-download", "-A", "open=Open", "-A", "folder=Show in folder", "Download finished", file ? file.split("/").pop() : title]
             stdout: StdioCollector {
                 onStreamFinished: {
                     const action = text.trim();
-                    const file = notify.job.file;
+                    const file = notify.file;
                     if (action === "open" && file)
                         Quickshell.execDetached(["xdg-open", file]);
                     else if (action === "folder")

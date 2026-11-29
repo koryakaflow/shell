@@ -6,7 +6,8 @@ import qs.components
 import qs.services
 import qs.modules.launcher.services
 
-// A way to download what's behind the link in the downloads mode (a preset or a format)
+// A way to download what's behind the link in the downloads mode: what it is (at the top, which
+// downloads it at its best), a preset, or a format
 Item {
     id: root
 
@@ -39,7 +40,7 @@ Item {
             width: parent.height * 0.8
 
             text: root.modelData?.icon ?? "download"
-            color: root.modelData?.kind === "more" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+            color: root.modelData?.kind === "info" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
         }
 
@@ -58,7 +59,7 @@ Item {
                 anchors.right: parent.right
 
                 text: root.modelData?.label ?? ""
-                color: root.modelData?.kind === "more" ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                color: Colours.palette.m3onSurface
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }

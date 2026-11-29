@@ -31,6 +31,12 @@ Item {
         if (showDownloads)
             Downloads.setUrl(downloadUrl);
     }
+    // Each time it's entered, it starts afresh, not on the link of the last time
+    onShowDownloadsChanged: {
+        if (showDownloads)
+            Downloads.setUrl(downloadUrl);
+    }
+
 
     // Nothing to preview with an empty clipboard, so it doesn't leave a blank panel beside the message.
     // Kept as it was while the clipboard goes, so it goes as it was rather than first losing the preview.
@@ -44,7 +50,11 @@ Item {
     // Opened straight into a mode (i.e. by the clipboard shortcut), it comes out already in that mode
     // rather than coming out as the app list and then turning into it
     property bool ready
-    Component.onCompleted: Qt.callLater(() => ready = true)
+    Component.onCompleted: {
+        Qt.callLater(() => ready = true);
+        if (showDownloads)
+            Downloads.setUrl(downloadUrl);
+    }
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom

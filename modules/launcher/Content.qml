@@ -39,8 +39,6 @@ Item {
                 screenState.launcher = false;
         } else if (event.key === Qt.Key_C) {
             Quickshell.execDetached(["wl-copy", Downloads.info?.webpage_url || Downloads.url]);
-        } else if (event.key === Qt.Key_X) {
-            Downloads.clearFinished();
         } else {
             return false;
         }
