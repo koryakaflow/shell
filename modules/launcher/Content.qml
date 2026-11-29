@@ -30,12 +30,19 @@ Item {
 
     // Returns whether the key was handled
     function handleDownloadsKey(event: var): bool {
-        if (!(event.modifiers & Qt.AltModifier))
-            return false;
+        const option = list.currentList?.currentItem?.modelData;
+        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
 
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            if (Downloads.startAudio())
+        if (isEnter && (event.modifiers & Qt.AltModifier)) {
+            if (Downloads.quick(option))
                 screenState.launcher = false;
+        } else if (event.modifiers !== Qt.NoModifier) {
+            return false;
+        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && search.cursorPosition === search.text.length) {
+            // Into a playlist item, and back out of it (the link isn't edited much here)
+            Downloads.openItem(option.index);
+        } else if (event.key === Qt.Key_Left && Downloads.openEntry >= 0) {
+            Downloads.closeItem();
         } else {
             return false;
         }

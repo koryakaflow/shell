@@ -86,6 +86,12 @@ StyledListView {
     model: ScriptModel {
         values: root.resultsForText(root.displayText)
         onValuesChanged: {
+            // Downloads say where to be as they go into and out of a playlist item
+            if (root.state === "dl") {
+                root.currentIndex = Math.max(0, Math.min(Downloads.preferredIndex, values.length - 1));
+                return;
+            }
+
             // An action reloads the entries in parts, so keep looking for the entry until the text changes
             const pending = root.pendingSelect;
             if (!pending) {

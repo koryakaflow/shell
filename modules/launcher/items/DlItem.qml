@@ -12,6 +12,7 @@ Item {
     id: root
 
     required property var modelData
+    required property int index
     required property var list
 
     implicitHeight: Tokens.sizes.launcher.itemHeight
@@ -21,6 +22,9 @@ Item {
 
     StateLayer {
         radius: Tokens.rounding.large
+        // Moving the mouse over it selects it, as the arrow keys do, so there's one thing in focus
+        // (which the preview shows). Only on moving, not as the list scrolls under a still pointer.
+        onPositionChanged: root.list.currentIndex = root.index
         onClicked: {
             if (Downloads.activate(root.modelData))
                 root.list.screenState.launcher = false;
@@ -48,7 +52,7 @@ Item {
 
                 visible: thumb.status !== Image.Ready
                 text: root.modelData?.icon ?? "download"
-                color: root.modelData?.kind === "info" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: root.modelData?.kind === "info" || root.modelData?.kind === "back" ? Colours.palette.m3primary : root.modelData?.kind === "status" && root.modelData?.icon === "error" ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
@@ -61,16 +65,30 @@ Item {
 
                 visible: status === Image.Ready
                 asynchronous: true
-                source: root.modelData?.thumbnail ?? ""
+                // The way back shows its arrow; its thumbnail is for the preview
+                source: root.modelData?.kind === "back" ? "" : root.modelData?.thumbnail ?? ""
                 sourceSize: Qt.size(192, 192)
                 fillMode: Image.PreserveAspectFit
             }
         }
 
+        // A playlist item opens to choose how to download it
+        MaterialIcon {
+            id: chevron
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            visible: root.modelData?.kind === "entry"
+            text: "chevron_right"
+            color: Colours.palette.m3onSurfaceVariant
+        }
+
         Item {
             anchors.left: icon.right
             anchors.leftMargin: Tokens.spacing.medium
-            anchors.right: parent.right
+            anchors.right: chevron.visible ? chevron.left : parent.right
+            anchors.rightMargin: chevron.visible ? Tokens.spacing.small : 0
             anchors.verticalCenter: icon.verticalCenter
 
             implicitHeight: name.implicitHeight + desc.implicitHeight

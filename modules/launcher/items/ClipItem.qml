@@ -11,6 +11,7 @@ Item {
     id: root
 
     required property var modelData
+    required property int index
     required property var list
 
     // Whether this is what the clipboard holds right now
@@ -31,6 +32,9 @@ Item {
 
     StateLayer {
         radius: Tokens.rounding.large
+        // Moving the mouse over it selects it, as the arrow keys do, so there's one thing in focus
+        // (which the preview shows). Only on moving, not as the list scrolls under a still pointer.
+        onPositionChanged: root.list.currentIndex = root.index
         onClicked: {
             Clipboard.copy(root.modelData);
             root.list.screenState.launcher = false;

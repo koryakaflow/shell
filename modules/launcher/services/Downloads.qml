@@ -34,7 +34,17 @@ Singleton {
     // Downloads going on, newest first. Finished ones go, the notification saying how it went.
     property var jobs: []
 
-    readonly property var options: info ? buildOptions(info) : []
+    // A playlist item opened to choose how to download it (its index, -1 for none), what's behind it
+    // (fetched if the playlist didn't have its formats), and the row to come back to
+    property int openEntry: -1
+    property var entryInfo: null
+    property bool entryLoading
+    property string entryError
+    property int returnIndex
+    // The row for the list to select as the options change
+    property int preferredIndex
+
+    readonly property var options: info ? (openEntry >= 0 ? entryOptions() : buildOptions(info)) : []
 
     function query(search: string): var {
         return options;
@@ -68,6 +78,8 @@ Singleton {
         url = link;
         info = null;
         error = "";
+        closeEntry();
+        preferredIndex = 0;
         withoutCookies = false;
         fetchProc.running = false;
         loading = /^https?:\/\/\S+$/.test(link);
@@ -112,10 +124,84 @@ Singleton {
         return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
     }
 
-    // The thumbnail to show for an option: its own (a playlist item's), else what's behind the link's,
-    // else (for a playlist without one, like an Instagram highlight) its first item's
+    // The thumbnail to show for an option: its own (a playlist item's), else the opened item's, else
+    // what's behind the link's, else (for a playlist without one, like an Instagram highlight) its
+    // first item's
     function previewOf(option: var): string {
-        return option?.thumbnail || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
+        const opened = openEntry >= 0 ? thumbnailOf(entryInfo) || thumbnailOf(info?.entries?.[openEntry]) : "";
+        return option?.thumbnail || opened || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
+    }
+
+    // Opens a playlist item to choose how to download it, fetching its formats if the playlist
+    // doesn't have them (YouTube's, listed flat)
+    function openItem(index: int): void {
+        const entry = info?.entries?.[index];
+        if (!entry)
+            return;
+
+        returnIndex = 3 + index; // After the playlist's own three rows
+        preferredIndex = 1; // Best quality, so Enter twice downloads it at its best
+        openEntry = index;
+        entryError = "";
+        entryProc.running = false;
+
+        const link = entryLink(entry, info);
+        if (entry.formats?.length > 0 || !link) {
+            entryInfo = entry;
+            entryLoading = false;
+        } else {
+            entryInfo = null;
+            entryLoading = true;
+            entryProc.exec(["yt-dlp", ...commonArgs(), "-J", "--no-playlist", "--", link]);
+        }
+    }
+
+    // Back to the playlist, on the item that was opened
+    function closeItem(): void {
+        if (openEntry < 0)
+            return;
+        preferredIndex = returnIndex;
+        closeEntry();
+    }
+
+    function closeEntry(): void {
+        entryProc.running = false;
+        openEntry = -1;
+        entryInfo = null;
+        entryLoading = false;
+        entryError = "";
+    }
+
+    // The opened playlist item's options, under a row back to the playlist
+    function entryOptions(): var {
+        const entry = info.entries[openEntry];
+        const link = entryLink(entry, info);
+        const back = {
+            kind: "back",
+            icon: "arrow_back",
+            label: entry.title || `Item ${openEntry + 1}`,
+            detail: "Back to the playlist",
+            thumbnail: thumbnailOf(entryInfo) || thumbnailOf(entry)
+        };
+
+        if (entryLoading)
+            return [back, {
+                    kind: "status",
+                    icon: "cloud_sync",
+                    label: "Fetching formats…"
+                }];
+        if (entryError)
+            return [back, {
+                    kind: "status",
+                    icon: "error",
+                    label: "Couldn't get the formats",
+                    detail: entryError
+                }];
+
+        // Items without a link of their own (i.e. Instagram stories, which link to the whole
+        // highlight) are picked out of the playlist by their number
+        const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(openEntry + 1)];
+        return [back, ...videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url)];
     }
 
     // The ways to download what's behind the link: what it is at the top (which downloads it at its
@@ -156,35 +242,45 @@ Singleton {
                     const link = entryLink(e, info);
                     return {
                         kind: "entry",
+                        index: i,
                         icon: "movie",
                         label: e.title || `Item ${i + 1}`,
+                        title: e.title,
                         thumbnail: thumbnailOf(e),
                         detail: [`#${i + 1}`, formatDuration(e.duration), e.uploader ?? e.channel ?? ""].filter(Boolean).join(" • "),
-                        // Items without a link of their own (i.e. Instagram stories, which link to the
-                        // whole highlight) are picked out of the playlist by their number
-                        args: link ? ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"] : ["--yes-playlist", "--playlist-items", String(i + 1), "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                        // For downloading it at its best without opening it. Items without a link of
+                        // their own (i.e. Instagram stories, which link to the whole highlight) are
+                        // picked out of the playlist by their number.
+                        args: (link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(i + 1)]).concat(["-f", "bv*+ba/b", "--merge-output-format", "mp4"]),
                         target: link || info.webpage_url || url
                     };
                 })
             ];
         }
 
-        const formats = info.formats ?? [];
+        return [Object.assign(header, {
+                args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"]
+            }), ...videoOptions(info, ["--no-playlist"], info.webpage_url || url)];
+    }
+
+    // The ways to download a video: presets (best, each resolution, audio), then every format.
+    // `select` picks it out of what `target` links to.
+    function videoOptions(video: var, select: var, target: string): var {
+        const formats = video.formats ?? [];
         const videos = formats.filter(f => f.vcodec && f.vcodec !== "none" && f.ext !== "mhtml");
         const audios = formats.filter(f => (!f.vcodec || f.vcodec === "none") && f.acodec && f.acodec !== "none");
         const bestAudio = audios.reduce((best, f) => (f.abr ?? 0) > (best?.abr ?? 0) ? f : best, null);
-        const target = info.webpage_url || url;
-        const out = [Object.assign(header, {
-                args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"]
-            })];
+        const title = video.title;
+        const out = [];
 
         const best = videos.reduce((best, f) => (f.height ?? 0) * 1000 + (f.fps ?? 0) > (best?.height ?? 0) * 1000 + (best?.fps ?? 0) ? f : best, null);
         out.push({
             kind: "video",
             icon: "high_quality",
             label: "Best quality",
+            title,
             detail: [best?.height ? `${best.height}p${best.fps > 30 ? Math.round(best.fps) : ""}` : "", "MP4", formatSize(sizeOf(best) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
-            args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+            args: [...select, "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
             target
         });
 
@@ -198,8 +294,9 @@ Singleton {
                 kind: "video",
                 icon: "movie",
                 label: `${height}p${fps}`,
+                title,
                 detail: ["MP4", formatSize(sizeOf(top) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
-                args: ["--no-playlist", "-f", `bv*[height=${height}]+ba/b[height=${height}]/bv*[height<=${height}]+ba/b`, "--merge-output-format", "mp4"],
+                args: [...select, "-f", `bv*[height=${height}]+ba/b[height=${height}]/bv*[height<=${height}]+ba/b`, "--merge-output-format", "mp4"],
                 target
             });
         }
@@ -208,8 +305,9 @@ Singleton {
             kind: "audio",
             icon: "music_note",
             label: "Audio only",
+            title,
             detail: ["MP3", bestAudio?.abr ? `${Math.round(bestAudio.abr)} kbps` : "", formatSize(sizeOf(bestAudio))].filter(Boolean).join(" • "),
-            args: ["--no-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
+            args: [...select, "-f", "ba/b", "-x", "--audio-format", "mp3"],
             target
         });
 
@@ -225,32 +323,51 @@ Singleton {
                 kind: isVideo ? "video" : "audio",
                 icon: isVideo ? (hasAudio ? "video_file" : "videocam") : "audio_file",
                 label: `${res} • ${f.ext}`,
+                title,
                 detail: [f.format_note, [f.vcodec, f.acodec].filter(c => c && c !== "none").join(" + "), rate, formatSize(sizeOf(f)), f.format_id].filter(Boolean).join(" • "),
                 // A video without sound gets the best audio along with it
-                args: ["--no-playlist", "-f", isVideo && !hasAudio ? `${f.format_id}+ba/${f.format_id}` : f.format_id].concat(isVideo && !hasAudio ? ["--merge-output-format", "mp4"] : []),
+                args: [...select, "-f", isVideo && !hasAudio ? `${f.format_id}+ba/${f.format_id}` : f.format_id].concat(isVideo && !hasAudio ? ["--merge-output-format", "mp4"] : []),
                 target
             });
         }
         return out;
     }
 
-    // Runs an option: starts its download, or does what it says
+    // Runs an option: starts its download, or opens or leaves a playlist item. Whether a download
+    // started (and so the launcher can close).
     function activate(option: var): bool {
-        if (!option)
+        if (!option || option.kind === "status")
             return false;
+        if (option.kind === "entry") {
+            openItem(option.index);
+            return false;
+        }
+        if (option.kind === "back") {
+            closeItem();
+            return false;
+        }
 
         start(option);
         return true;
     }
 
-    // The quickest way to get just the sound of what's behind the link
-    function startAudio(): bool {
-        return activate(options.find(o => o.kind === "audio" || (o.kind === "playlist" && o.icon === "library_music")));
+    // Alt+Enter: a playlist item at its best without opening it, else just the sound of what's
+    // there
+    function quick(option: var): bool {
+        if (option?.kind === "entry") {
+            start(option);
+            return true;
+        }
+        const audio = options.find(o => o.kind === "audio" || (o.kind === "playlist" && o.icon === "library_music"));
+        if (!audio)
+            return false;
+        start(audio);
+        return true;
     }
 
     function start(option: var): void {
         const job = jobComp.createObject(root, {
-            title: info?.title || option.label,
+            title: option.title || info?.title || option.label,
             label: option.label,
             command: ["yt-dlp", ...commonArgs(), ...option.args, "--newline", "--progress", "--progress-template", "download:PROGRESS %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s", "--print", "after_move:FILE %(filepath)s", "-P", Paths.absolutePath(downloadDir), "-o", "%(title).150B [%(id)s].%(ext)s", "--", option.target]
         });
@@ -277,6 +394,34 @@ Singleton {
         error = "";
         loading = true;
         fetchProc.exec(["yt-dlp", ...commonArgs(), "-J", "--flat-playlist", "--no-playlist", "--", url]);
+    }
+
+    Process {
+        id: entryProc
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!text.trim())
+                    return;
+                try {
+                    root.entryInfo = JSON.parse(text);
+                } catch (e) {
+                    root.entryError = "Couldn't read what yt-dlp found";
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const err = text.split("\n").filter(l => l.startsWith("ERROR:")).pop();
+                if (err)
+                    root.entryError = err.replace(/^ERROR:\s*(\[[^\]]*\]\s*)?/, "");
+            }
+        }
+        onExited: code => {
+            root.entryLoading = false;
+            if (code !== 0 && !root.entryError)
+                root.entryError = `yt-dlp failed (exit code ${code})`;
+        }
     }
 
     Process {
