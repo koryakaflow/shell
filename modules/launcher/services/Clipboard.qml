@@ -228,6 +228,9 @@ Searcher {
     }
 
     function remove(entry: var): void {
+        // What's in the clipboard right now goes too, or it would still paste (and be stored again)
+        if (isActive(entry))
+            Quickshell.execDetached(["wl-copy", "--clear"]);
         run(["delete", dbFor(entry), entry.clipId]);
     }
 
