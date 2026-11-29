@@ -24,11 +24,59 @@ Item {
     property string loadingKey
 
     readonly property string key: entry ? Clipboard.keyOf(entry) : ""
+
+    // A copied image or video file (its path, or a file:// URI to it) is previewed like an image.
+    // With several files, the first one.
+    readonly property string mediaUri: {
+        if (!textLoaded || shown?.image)
+            return "";
+        const first = fullText.trim().split("\n")[0].trim();
+        if (first.startsWith("file://"))
+            return first;
+        return first.startsWith("/") ? `file://${encodeURI(first)}` : "";
+    }
+    readonly property string mediaExt: mediaUri.slice(mediaUri.lastIndexOf(".") + 1).toLowerCase()
+    readonly property string mediaKind: {
+        if (/^(png|jpe?g|webp|gif|bmp|svg|avif|tiff?|jxl)$/.test(mediaExt))
+            return "image";
+        if (/^(mp4|mkv|webm|mov|avi|m4v|wmv|flv|mpe?g|ts)$/.test(mediaExt))
+            return "video";
+        return "";
+    }
+    property string videoThumb
+    readonly property string mediaSource: mediaKind === "image" ? mediaUri : mediaKind === "video" && videoThumb ? `file://${videoThumb}` : ""
+    // Only once it has loaded: a file that's gone or can't be read stays as text
+    readonly property bool showsMedia: mediaKind !== "" && mediaImage.status === Image.Ready
+
+    onMediaUriChanged: {
+        videoThumb = "";
+        thumbProc.running = false;
+        if (mediaKind !== "video")
+            return;
+
+        const out = `${Clipboard.imageDir}/thumb-${Qt.md5(mediaUri)}.png`;
+        thumbProc.out = out;
+        thumbProc.exec(["sh", "-c", 'mkdir -p "$(dirname "$2")" && { [ -s "$2" ] || ffmpegthumbnailer -i "$1" -o "$2" -s 720 -q 8; }', "sh", decodeURIComponent(mediaUri.slice(7)), out]);
+    }
+
+    Process {
+        id: thumbProc
+
+        property string out
+
+        onExited: code => {
+            if (code === 0)
+                root.videoThumb = out;
+        }
+    }
+
     readonly property string infoText: {
         if (!shown)
             return "";
+        if (showsMedia)
+            return mediaExt.toUpperCase();
         if (shown.image || !textLoaded)
-            return shown.info;
+            return shown.info ?? "";
 
         const max = GlobalConfig.launcher.clipboard.previewMaxChars;
         return fullText.length >= max ? Tr.tr("%1+ chars").arg(max) : Tr.trN("%n char", "%n chars", fullText.length);
@@ -115,8 +163,8 @@ Item {
                     anchors.left: parent.left
 
                     primary: true
-                    icon: root.shown?.image ? "image" : "notes"
-                    label: root.shown?.image ? Tr.tr("Image") : Tr.tr("Text")
+                    icon: root.shown?.image ? "image" : root.showsMedia ? (root.mediaKind === "video" ? "movie" : "image") : "notes"
+                    label: root.shown?.image ? Tr.tr("Image") : root.showsMedia ? (root.mediaKind === "video" ? Tr.tr("Video file") : Tr.tr("Image file")) : Tr.tr("Text")
                 }
 
                 Badge {
@@ -126,7 +174,11 @@ Item {
                 }
             }
 
-            ClipRect {
+            // Text sits on a sheet filling this; an image (copied, or a copied image or video file) is
+            // shown on its own instead, fitted in it and rounded at its own edges
+            Item {
+                id: area
+
                 anchors.top: header.bottom
                 anchors.topMargin: Tokens.spacing.medium
                 anchors.bottom: buttons.top
@@ -134,39 +186,84 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
 
-                radius: Tokens.rounding.medium
-                color: Colours.palette.m3surfaceContainerLowest
+                // The size something of the given size is shown at in here, at its aspect ratio
+                function fit(natural: size): size {
+                    if (natural.width <= 0 || natural.height <= 0)
+                        return Qt.size(0, 0);
+                    const scale = Math.min(width / natural.width, height / natural.height);
+                    return Qt.size(natural.width * scale, natural.height * scale);
+                }
 
-                Loader {
+                ClipRect {
                     anchors.fill: parent
 
-                    // Stays around while an image is on screen, even if a text entry is selected
-                    active: (root.entry?.image ?? false) || (root.shown?.image ?? false)
+                    visible: !!root.shown && !root.shown.image && !root.showsMedia
+                    radius: Tokens.rounding.medium
+                    color: Colours.palette.m3surfaceContainerLowest
+
+                    StyledText {
+                        anchors.fill: parent
+                        anchors.margins: Tokens.padding.medium
+
+                        text: root.textLoaded ? root.fullText : (root.shown?.preview ?? "")
+                        font: Tokens.font.body.small
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignTop
+                    }
+                }
+
+                ClipRect {
+                    readonly property size fitted: area.fit(clipImage.item?.naturalSize ?? Qt.size(0, 0))
+
+                    anchors.centerIn: parent
+                    width: fitted.width
+                    height: fitted.height
+
                     visible: root.shown?.image ?? false
+                    radius: Tokens.rounding.medium
 
-                    sourceComponent: ClipImage {
-                        entry: root.entry?.image ? root.entry : root.shown
-                        fillMode: Image.PreserveAspectFit
-                        onLoaded: {
-                            if (!root.entry?.image || Clipboard.keyOf(entry) !== root.key)
-                                return;
+                    Loader {
+                        id: clipImage
 
-                            root.shown = Clipboard.snapshot(root.entry);
-                            root.textLoaded = false;
+                        anchors.fill: parent
+
+                        // Stays around while an image is on screen, even if a text entry is selected
+                        active: (root.entry?.image ?? false) || (root.shown?.image ?? false)
+
+                        sourceComponent: ClipImage {
+                            entry: root.entry?.image ? root.entry : root.shown
+                            fillMode: Image.Stretch
+                            onLoaded: {
+                                if (!root.entry?.image || Clipboard.keyOf(entry) !== root.key)
+                                    return;
+
+                                root.shown = Clipboard.snapshot(root.entry);
+                                root.textLoaded = false;
+                            }
                         }
                     }
                 }
 
-                StyledText {
-                    anchors.fill: parent
-                    anchors.margins: Tokens.padding.medium
+                ClipRect {
+                    readonly property size fitted: area.fit(Qt.size(mediaImage.implicitWidth, mediaImage.implicitHeight))
 
-                    visible: !!root.shown && !root.shown.image
-                    text: root.textLoaded ? root.fullText : (root.shown?.preview ?? "")
-                    font: Tokens.font.body.small
-                    wrapMode: Text.Wrap
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignTop
+                    anchors.centerIn: parent
+                    width: fitted.width
+                    height: fitted.height
+
+                    visible: root.showsMedia
+                    radius: Tokens.rounding.medium
+
+                    Image {
+                        id: mediaImage
+
+                        anchors.fill: parent
+
+                        asynchronous: true
+                        source: root.mediaSource
+                        sourceSize: Qt.size(1024, 1024)
+                    }
                 }
             }
 

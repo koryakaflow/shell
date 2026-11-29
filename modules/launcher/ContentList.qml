@@ -24,12 +24,18 @@ Item {
     readonly property var picker: Pickers.forText(search.text) // The open picker (i.e. emoji), if any
     readonly property bool showPicker: picker !== null
     readonly property bool showClipboard: GlobalConfig.launcher.clipboard.enabled && search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clip `)
-    readonly property bool showPreview: showClipboard && GlobalConfig.launcher.clipboard.showPreview
+    // Nothing to preview with an empty clipboard, so it doesn't leave a blank panel beside the message
+    readonly property bool showPreview: showClipboard && GlobalConfig.launcher.clipboard.showPreview && Clipboard.entries.length > 0
     readonly property var currentList: showWallpapers ? wallpaperList.item : showPicker ? pickerList.item : appList.item // Can be a ListView, PathView or PickerList, so can't type properly
     property string animState: showWallpapers ? "wallpapers" : showPicker ? "picker" : showClipboard ? "clipboard" : "apps"
 
     // Kept so the picker doesn't lose its source while fading out
     property var lastPicker
+
+    // Opened straight into a mode (i.e. by the clipboard shortcut), it comes out already in that mode
+    // rather than coming out as the app list and then turning into it
+    property bool ready
+    Component.onCompleted: Qt.callLater(() => ready = true)
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -96,6 +102,8 @@ Item {
     ]
 
     Behavior on animState {
+        enabled: root.ready
+
         SequentialAnimation {
             Anim {
                 target: root
@@ -195,7 +203,8 @@ Item {
         spacing: Tokens.spacing.medium
         padding: Tokens.padding.large
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Centred on the list, not on the list and the preview beside it
+        anchors.horizontalCenter: appList.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
 
         MaterialIcon {
@@ -234,13 +243,13 @@ Item {
     }
 
     Behavior on implicitWidth {
-        enabled: root.screenState.launcher
+        enabled: root.ready && root.screenState.launcher
 
         Anim {}
     }
 
     Behavior on implicitHeight {
-        enabled: root.screenState.launcher
+        enabled: root.ready && root.screenState.launcher
 
         Anim {}
     }

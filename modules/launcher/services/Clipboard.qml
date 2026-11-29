@@ -175,6 +175,8 @@ Searcher {
         confirmTimer.stop();
         confirmingClear = false;
         run(["wipe", mainDb]);
+        // What's in the clipboard right now goes too, or it would still paste (and be stored again)
+        Quickshell.execDetached(["wl-copy", "--clear"]);
     }
 
     function reload(): void {

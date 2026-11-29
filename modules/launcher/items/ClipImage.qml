@@ -15,6 +15,8 @@ Item {
     property Image front: bufferA
 
     readonly property string path: Clipboard.imagePath(entry)
+    // Of the image on screen, so it can be shown at its own aspect ratio
+    readonly property size naturalSize: Qt.size(front.implicitWidth, front.implicitHeight)
 
     signal loaded
 
