@@ -6,7 +6,6 @@ import Caelestia.Config
 import qs.components.misc
 import qs.services
 import qs.modules.nexus
-import qs.modules.launcher.services
 
 Scope {
     id: root
@@ -127,7 +126,7 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "download"
-        description: "Toggle downloads, with the link in the clipboard if there is one"
+        description: "Toggle downloads"
         onPressed: {
             if (root.hasFullscreen || !Config.launcher.enabled)
                 return;
@@ -139,8 +138,7 @@ Scope {
                 return;
             }
 
-            const copied = Clipboard.activeClipboard.kind === "text" ? Clipboard.activeClipboard.text.trim() : "";
-            screenState.launcherPrefill = prefix + (/^https?:\/\/\S+$/.test(copied) ? copied : "");
+            screenState.launcherPrefill = prefix;
             screenState.launcher = true;
         }
     }
