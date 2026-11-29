@@ -94,6 +94,12 @@ Item {
 
                 constraintSize.width: Tokens.sizes.bar.windowPreviewSize
                 constraintSize.height: Tokens.sizes.bar.windowPreviewSize
+
+                // The whole preview opens the window info too, a much bigger target than the arrow
+                StateLayer {
+                    radius: Tokens.rounding.medium
+                    onClicked: root.popouts.detachRequested("winfo")
+                }
             }
         }
     }
