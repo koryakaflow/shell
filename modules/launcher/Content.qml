@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
@@ -37,8 +36,6 @@ Item {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             if (Downloads.startAudio())
                 screenState.launcher = false;
-        } else if (event.key === Qt.Key_C) {
-            Quickshell.execDetached(["wl-copy", Downloads.info?.webpage_url || Downloads.url]);
         } else {
             return false;
         }

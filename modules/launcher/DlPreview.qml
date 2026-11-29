@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.components.controls
@@ -19,10 +18,6 @@ Item {
     required property ScreenState screenState
 
     readonly property var info: Downloads.info
-
-    function copyLink(): void {
-        Quickshell.execDetached(["wl-copy", Downloads.info?.webpage_url || Downloads.url]);
-    }
 
     StyledRect {
         anchors.fill: parent
@@ -199,13 +194,6 @@ Item {
                         if (Downloads.startAudio())
                             root.screenState.launcher = false;
                     }
-                }
-
-                HintButton {
-                    visible: !!root.info
-                    keys: "⌥C"
-                    label: "Copy link"
-                    onClicked: root.copyLink()
                 }
             }
         }

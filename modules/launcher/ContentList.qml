@@ -122,7 +122,8 @@ Item {
 
             PropertyChanges {
                 root.implicitWidth: root.Tokens.sizes.launcher.itemWidth + root.Tokens.sizes.launcher.clipPreviewWidth
-                root.implicitHeight: Math.min(root.maxHeight, Math.max(dlList.implicitHeight, root.Tokens.sizes.launcher.clipMinHeight))
+                // Always 6 items tall, so it doesn't jump around as the link is fetched
+                root.implicitHeight: Math.min(root.maxHeight, (root.Tokens.sizes.launcher.itemHeight + root.Tokens.spacing.small) * 6 - root.Tokens.spacing.small)
                 dlList.active: true
                 dlPreview.active: true
             }
