@@ -34,48 +34,7 @@ Singleton {
     // Downloads going on, newest first. Finished ones go, the notification saying how it went.
     property var jobs: []
 
-    // The playlist item expanded to show how it can be downloaded (its index, -1 for none), and
-    // what's behind it (fetched if the playlist didn't have its formats)
-    property int openEntry: -1
-    property var entryInfo: null
-    property bool entryLoading
-    property string entryError
-    // The playlist item for the list to select as the options change (-1 for the top)
-    property int selectedEntry: -1
-    // When the last item expanded, for its options to grow out only then
-    property real expandedAt
-    // The item collapsing, whose options stay (shrinking away) until they've gone
-    property int collapsingEntry: -1
-    property var collapsingRows: []
-
-    // Rows are made once and kept, so expanding an item only adds its options and collapsing it only
-    // takes them away: the list sees the rest as the same rows, rather than all of them new
-    property var baseRows: []
-    // An expanded item's options by its index, kept for expanding it again
-    property var childRows: ({})
-    // Under the expanded item while its formats load, or if they couldn't be
-    property var statusRow: null
-    readonly property var expandedRows: openEntry < 0 ? [] : childRows[openEntry] ?? (statusRow ? [statusRow] : [])
-
-    readonly property var options: {
-        let rows = baseRows;
-        if (collapsingEntry >= 0)
-            rows = insertAfter(rows, collapsingEntry, collapsingRows);
-        if (openEntry >= 0)
-            rows = insertAfter(rows, openEntry, expandedRows);
-        return rows;
-    }
-
-    // Rows put under a playlist item's
-    function insertAfter(rows: var, entry: int, extra: var): var {
-        const at = rows.findIndex(r => r.kind === "entry" && r.index === entry);
-        return at < 0 ? rows : [...rows.slice(0, at + 1), ...extra, ...rows.slice(at + 1)];
-    }
-
-    onInfoChanged: {
-        childRows = {};
-        baseRows = info ? buildOptions(info) : [];
-    }
+    readonly property var options: info ? buildOptions(info) : []
 
     function query(search: string): var {
         return options;
@@ -109,11 +68,6 @@ Singleton {
         url = link;
         info = null;
         error = "";
-        closeEntry();
-        collapseTimer.stop();
-        collapsingEntry = -1;
-        collapsingRows = [];
-        selectedEntry = -1;
         withoutCookies = false;
         fetchProc.running = false;
         loading = /^https?:\/\/\S+$/.test(link);
@@ -158,132 +112,10 @@ Singleton {
         return item?.thumbnail || item?.thumbnails?.[item.thumbnails.length - 1]?.url || "";
     }
 
-    // The thumbnail to show for an option: its own (a playlist item's, and its formats'), else what's
-    // behind the link's, else (for a playlist without one, like an Instagram highlight) its first
-    // item's
+    // The thumbnail to show for an option: its own (a playlist item's), else what's behind the link's,
+    // else (for a playlist without one, like an Instagram highlight) its first item's
     function previewOf(option: var): string {
         return option?.thumbnail || thumbnailOf(info) || thumbnailOf(info?.entries?.[0]);
-    }
-
-    // Expands a playlist item to show how it can be downloaded (collapsing the one that was), fetching
-    // its formats if the playlist doesn't have them (YouTube's, listed flat)
-    function openItem(index: int): void {
-        const entry = info?.entries?.[index];
-        if (!entry)
-            return;
-
-        if (index === openEntry)
-            return;
-        // The one expanded collapses (or one collapsing goes at once, if it's this one again)
-        if (openEntry >= 0)
-            collapse();
-        if (index === collapsingEntry) {
-            collapseTimer.stop();
-            collapsingEntry = -1;
-            collapsingRows = [];
-        }
-
-        selectedEntry = index;
-        expandedAt = Date.now();
-        openEntry = index;
-        entryError = "";
-        entryProc.running = false;
-
-        statusRow = null;
-        if (childRows[index])
-            return;
-
-        const link = entryLink(entry, info);
-        if (entry.formats?.length > 0 || !link) {
-            entryInfo = entry;
-            entryLoading = false;
-            keepEntryRows();
-        } else {
-            entryInfo = null;
-            entryLoading = true;
-            statusRow = {
-                kind: "status",
-                child: true,
-                owner: index,
-                icon: "cloud_sync",
-                label: "Fetching formats…",
-                thumbnail: thumbnailOf(entry)
-            };
-            fetchEntry();
-        }
-    }
-
-    function fetchEntry(): void {
-        entryError = "";
-        entryLoading = true;
-        entryProc.exec(["yt-dlp", ...commonArgs(), "-J", "--no-playlist", "--", entryLink(info.entries[openEntry], info)]);
-    }
-
-    // Makes the expanded item's options, once it's known what's behind it
-    function keepEntryRows(): void {
-        // They grow out as they come, even when that's a while after it expanded (fetched)
-        expandedAt = Date.now();
-        const rows = Object.assign({}, childRows);
-        rows[openEntry] = entryOptions();
-        childRows = rows;
-    }
-
-    // Collapses the expanded item, selecting it
-    function closeItem(): void {
-        if (openEntry < 0)
-            return;
-        selectedEntry = openEntry;
-        collapse();
-    }
-
-    // Its options shrink away, then go
-    function collapse(): void {
-        collapsingEntry = openEntry;
-        collapsingRows = expandedRows;
-        collapseTimer.restart();
-        closeEntry();
-    }
-
-    Timer {
-        id: collapseTimer
-
-        interval: Tokens.anim.durations.normal
-        onTriggered: {
-            root.collapsingEntry = -1;
-            root.collapsingRows = [];
-        }
-    }
-
-    function toggleItem(index: int): void {
-        if (openEntry === index)
-            closeItem();
-        else
-            openItem(index);
-    }
-
-    function closeEntry(): void {
-        entryProc.running = false;
-        openEntry = -1;
-        entryInfo = null;
-        entryLoading = false;
-        entryError = "";
-        statusRow = null;
-    }
-
-    // The expanded playlist item's options, to go under it
-    function entryOptions(): var {
-        const entry = info.entries[openEntry];
-        const link = entryLink(entry, info);
-        const thumbnail = thumbnailOf(entryInfo) || thumbnailOf(entry);
-
-        // Items without a link of their own (i.e. Instagram stories, which link to the whole
-        // highlight) are picked out of the playlist by their number
-        const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(openEntry + 1)];
-        return videoOptions(entryInfo ?? entry, select, link || info.webpage_url || url).map(o => Object.assign(o, {
-                thumbnail,
-                child: true,
-                owner: openEntry
-            }));
     }
 
     // The ways to download what's behind the link: what it is at the top (which downloads it at its
@@ -320,29 +152,54 @@ Singleton {
                     args: ["--yes-playlist", "-f", "ba/b", "-x", "--audio-format", "mp3"],
                     target: info.webpage_url || url
                 },
-                ...entries.map((e, i) => {
+                // Each item (which downloads it at its best), with its options under it if the
+                // playlist has its formats (Instagram's do; YouTube's, listed flat, don't)
+                ...entries.reduce((out, e, i) => {
                     const link = entryLink(e, info);
-                    return {
+                    // Items without a link of their own (i.e. Instagram stories, which link to the
+                    // whole highlight) are picked out of the playlist by their number
+                    const select = link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(i + 1)];
+                    const target = link || info.webpage_url || url;
+                    const audio = audioOf(e, select, target);
+                    const row = {
                         kind: "entry",
-                        index: i,
                         icon: "movie",
                         label: e.title || `Item ${i + 1}`,
                         title: e.title,
                         thumbnail: thumbnailOf(e),
                         detail: [`#${i + 1}`, formatDuration(e.duration), e.uploader ?? e.channel ?? ""].filter(Boolean).join(" • "),
-                        // For downloading it at its best without opening it. Items without a link of
-                        // their own (i.e. Instagram stories, which link to the whole highlight) are
-                        // picked out of the playlist by their number.
-                        args: (link ? ["--no-playlist"] : ["--yes-playlist", "--playlist-items", String(i + 1)]).concat(["-f", "bv*+ba/b", "--merge-output-format", "mp4"]),
-                        target: link || info.webpage_url || url
+                        args: [...select, "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                        target,
+                        audio
                     };
-                })
+                    const options = e.formats?.length > 0 ? videoOptions(e, select, target).map(o => Object.assign(o, {
+                                child: true,
+                                thumbnail: row.thumbnail,
+                                audio
+                            })) : [];
+                    return out.concat([row], options);
+                }, [])
             ];
         }
 
+        const audio = audioOf(info, ["--no-playlist"], info.webpage_url || url);
         return [Object.assign(header, {
-                args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"]
-            }), ...videoOptions(info, ["--no-playlist"], info.webpage_url || url)];
+                args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+                audio
+            }), ...videoOptions(info, ["--no-playlist"], info.webpage_url || url).map(o => Object.assign(o, {
+                    audio
+                }))];
+    }
+
+    // Just the sound of a video, `select` picking it out of what `target` links to
+    function audioOf(video: var, select: var, target: string): var {
+        return {
+            kind: "audio",
+            label: "Audio only",
+            title: video.title,
+            args: [...select, "-f", "ba/b", "-x", "--audio-format", "mp3"],
+            target
+        };
     }
 
     // The ways to download a video: presets (best, each resolution, audio), then every format.
@@ -360,9 +217,9 @@ Singleton {
             kind: "video",
             icon: "high_quality",
             label: "Best quality",
-            title,
             detail: [best?.height ? `${best.height}p${best.fps > 30 ? Math.round(best.fps) : ""}` : "", "MP4", formatSize(sizeOf(best) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
             args: [...select, "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
+            title,
             target
         });
 
@@ -376,9 +233,9 @@ Singleton {
                 kind: "video",
                 icon: "movie",
                 label: `${height}p${fps}`,
-                title,
                 detail: ["MP4", formatSize(sizeOf(top) + sizeOf(bestAudio))].filter(Boolean).join(" • "),
                 args: [...select, "-f", `bv*[height=${height}]+ba/b[height=${height}]/bv*[height<=${height}]+ba/b`, "--merge-output-format", "mp4"],
+                title,
                 target
             });
         }
@@ -387,9 +244,9 @@ Singleton {
             kind: "audio",
             icon: "music_note",
             label: "Audio only",
-            title,
             detail: ["MP3", bestAudio?.abr ? `${Math.round(bestAudio.abr)} kbps` : "", formatSize(sizeOf(bestAudio))].filter(Boolean).join(" • "),
             args: [...select, "-f", "ba/b", "-x", "--audio-format", "mp3"],
+            title,
             target
         });
 
@@ -405,42 +262,28 @@ Singleton {
                 kind: isVideo ? "video" : "audio",
                 icon: isVideo ? (hasAudio ? "video_file" : "videocam") : "audio_file",
                 label: `${res} • ${f.ext}`,
-                title,
                 detail: [f.format_note, [f.vcodec, f.acodec].filter(c => c && c !== "none").join(" + "), rate, formatSize(sizeOf(f)), f.format_id].filter(Boolean).join(" • "),
                 // A video without sound gets the best audio along with it
                 args: [...select, "-f", isVideo && !hasAudio ? `${f.format_id}+ba/${f.format_id}` : f.format_id].concat(isVideo && !hasAudio ? ["--merge-output-format", "mp4"] : []),
+                title,
                 target
             });
         }
         return out;
     }
 
-    // Runs an option: starts its download, or expands or collapses a playlist item. Whether a download
-    // started (and so the launcher can close).
+    // Runs an option: starts its download, or does what it says
     function activate(option: var): bool {
-        if (!option || option.kind === "status")
+        if (!option)
             return false;
-        if (option.kind === "entry") {
-            toggleItem(option.index);
-            return false;
-        }
 
         start(option);
         return true;
     }
 
-    // Alt+Enter: a playlist item at its best without opening it, else just the sound of what's
-    // there
+    // Alt+Enter: just the sound of the selected row's video (or, for a playlist's own rows, of all of it)
     function quick(option: var): bool {
-        if (option?.kind === "entry") {
-            start(option);
-            return true;
-        }
-        const audio = options.find(o => o.kind === "audio" || (o.kind === "playlist" && o.icon === "library_music"));
-        if (!audio)
-            return false;
-        start(audio);
-        return true;
+        return activate(option?.audio ?? options.find(o => o.kind === "playlist" && o.icon === "library_music"));
     }
 
     function start(option: var): void {
@@ -472,60 +315,6 @@ Singleton {
         error = "";
         loading = true;
         fetchProc.exec(["yt-dlp", ...commonArgs(), "-J", "--flat-playlist", "--no-playlist", "--", url]);
-    }
-
-    Process {
-        id: entryProc
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!text.trim())
-                    return;
-                try {
-                    root.entryInfo = JSON.parse(text);
-                } catch (e) {
-                    root.entryError = "Couldn't read what yt-dlp found";
-                }
-                // If it's already exited, which would have been waiting for this
-                if (!root.entryLoading && root.entryInfo && root.openEntry >= 0 && !root.childRows[root.openEntry])
-                    root.keepEntryRows();
-            }
-        }
-        stderr: StdioCollector {
-            onStreamFinished: {
-                const err = text.split("\n").filter(l => l.startsWith("ERROR:")).pop();
-                if (err)
-                    root.entryError = err.replace(/^ERROR:\s*(\[[^\]]*\]\s*)?/, "");
-            }
-        }
-        onExited: code => {
-            // Like the link itself, tried without the cookies if it fails with them (the playlist
-            // may have worked with them, a YouTube channel's does, but its videos don't)
-            if (code !== 0 && !root.withoutCookies && root.cookies.trim() && root.openEntry >= 0) {
-                root.withoutCookies = true;
-                root.fetchEntry();
-                return;
-            }
-
-            root.entryLoading = false;
-            if (code !== 0 && !root.entryError)
-                root.entryError = `yt-dlp failed (exit code ${code})`;
-
-            if (root.openEntry < 0)
-                return;
-            if (root.entryError)
-                root.statusRow = {
-                    kind: "status",
-                    child: true,
-                    owner: root.openEntry,
-                    icon: "error",
-                    label: "Couldn't get the formats",
-                    detail: root.entryError,
-                    thumbnail: root.statusRow?.thumbnail ?? ""
-                };
-            else if (root.entryInfo)
-                root.keepEntryRows();
-        }
     }
 
     Process {

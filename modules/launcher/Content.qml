@@ -30,19 +30,12 @@ Item {
 
     // Returns whether the key was handled
     function handleDownloadsKey(event: var): bool {
-        const option = list.currentList?.currentItem?.modelData;
-        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-
-        if (isEnter && (event.modifiers & Qt.AltModifier)) {
-            if (Downloads.quick(option))
-                screenState.launcher = false;
-        } else if (event.modifiers !== Qt.NoModifier) {
+        if (!(event.modifiers & Qt.AltModifier))
             return false;
-        } else if (event.key === Qt.Key_Right && option?.kind === "entry" && Downloads.openEntry !== option.index && search.cursorPosition === search.text.length) {
-            // Expanding a playlist item, and collapsing it (the link isn't edited much here)
-            Downloads.openItem(option.index);
-        } else if (event.key === Qt.Key_Left && Downloads.openEntry >= 0) {
-            Downloads.closeItem();
+
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (Downloads.quick(list.currentList?.currentItem?.modelData))
+                screenState.launcher = false;
         } else {
             return false;
         }

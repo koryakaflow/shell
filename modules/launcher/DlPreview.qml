@@ -180,9 +180,9 @@ Item {
                 spacing: Tokens.spacing.small
 
                 HintButton {
-                    visible: !!root.option && root.option.kind !== "status"
+                    visible: !!root.option
                     keys: "↵"
-                    label: root.option?.kind === "entry" ? (Downloads.openEntry === root.option.index ? "Collapse" : "Expand") : "Download"
+                    label: "Download"
                     onClicked: {
                         if (Downloads.activate(root.option))
                             root.screenState.launcher = false;
@@ -192,7 +192,7 @@ Item {
                 HintButton {
                     visible: !!root.info
                     keys: "⌥↵"
-                    label: root.option?.kind === "entry" ? "Best quality" : "Audio"
+                    label: "Audio"
                     onClicked: {
                         if (Downloads.quick(root.option))
                             root.screenState.launcher = false;

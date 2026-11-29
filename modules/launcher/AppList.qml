@@ -86,14 +86,6 @@ StyledListView {
     model: ScriptModel {
         values: root.resultsForText(root.displayText)
         onValuesChanged: {
-            // Downloads stay on the playlist item expanded or collapsed (wherever it ends up as the rows
-            // above it come and go), else go to the top
-            if (root.state === "dl") {
-                const index = values.findIndex(r => r.kind === "entry" && r.index === Downloads.selectedEntry);
-                root.currentIndex = Math.max(0, index);
-                return;
-            }
-
             // An action reloads the entries in parts, so keep looking for the entry until the text changes
             const pending = root.pendingSelect;
             if (!pending) {
@@ -122,8 +114,7 @@ StyledListView {
 
         y: root.currentItem?.y ?? 0
         implicitWidth: root.width
-        // Downloads' rows have the gap under them as part of them
-        implicitHeight: root.currentItem?.rowHeight ?? root.currentItem?.implicitHeight ?? 0
+        implicitHeight: root.currentItem?.implicitHeight ?? 0
 
         Behavior on y {
             Anim {}
@@ -192,8 +183,6 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: dlItem
-                // In the rows, so an expanded item's options grow from nothing, gap and all
-                root.spacing: 0
             }
         }
     ]
