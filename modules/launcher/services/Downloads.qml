@@ -187,7 +187,8 @@ Singleton {
                 args: ["--no-playlist", "-f", "bv*+ba/b", "--merge-output-format", "mp4"],
                 audio
             }), ...videoOptions(info, ["--no-playlist"], info.webpage_url || url).map(o => Object.assign(o, {
-                    audio
+                    audio,
+                    thumbnail: header.thumbnail
                 }))];
     }
 
