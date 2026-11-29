@@ -95,6 +95,12 @@ PageBase {
         }
 
         ToggleRow {
+            text: Tr.tr("Show clipboard preview")
+            checked: GlobalConfig.launcher.clipboard.showPreview
+            onToggled: GlobalConfig.launcher.clipboard.showPreview = checked
+        }
+
+        ToggleRow {
             last: true
             text: Tr.tr("Hide unsupported emojis")
             subtext: Tr.tr("Hide emojis that your fonts can't render")
@@ -160,11 +166,17 @@ PageBase {
         }
 
         ToggleRow {
-            last: true
             text: Tr.tr("Pickers")
             subtext: Tr.tr("Emoji, kaomoji and symbols")
             checked: GlobalConfig.launcher.useFuzzy.pickers
             onToggled: GlobalConfig.launcher.useFuzzy.pickers = checked
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Clipboard")
+            checked: GlobalConfig.launcher.useFuzzy.clipboard
+            onToggled: GlobalConfig.launcher.useFuzzy.clipboard = checked
         }
     }
 }
