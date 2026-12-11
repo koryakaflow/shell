@@ -15,6 +15,12 @@ Scope {
         property bool closing
         property bool clipboardOnly
 
+        // A preview still up would end up in the next capture
+        onActiveAsyncChanged: {
+            if (activeAsync)
+                Screenshots.dismiss();
+        }
+
         Variants {
             model: Screens.screens
 

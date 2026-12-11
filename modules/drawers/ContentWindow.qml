@@ -233,6 +233,12 @@ StyledWindow {
         }
 
         PanelBg {
+            id: screenshotPreviewBg
+
+            panel: panels.screenshotPreview
+        }
+
+        PanelBg {
             id: popoutBg
 
             // Extra width to prevent vertical movement deformation partially detaching panel from bar
@@ -294,6 +300,9 @@ StyledWindow {
             }
             popouts.transform: Matrix4x4 {
                 matrix: popoutBg.deformMatrix
+            }
+            screenshotPreview.transform: Matrix4x4 {
+                matrix: screenshotPreviewBg.deformMatrix
             }
         }
 

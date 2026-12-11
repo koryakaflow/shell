@@ -12,6 +12,7 @@ import qs.modules.sidebar as Sidebar
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.toasts as Toasts
+import qs.modules.areapicker.preview as ScreenshotPreview
 
 Item {
     id: root
@@ -33,6 +34,7 @@ Item {
     readonly property alias utilities: utilities
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
+    readonly property alias screenshotPreview: screenshotPreview
 
     anchors.fill: parent
     anchors.margins: borderThickness
@@ -132,6 +134,18 @@ Item {
 
         anchors.bottom: parent.bottom
         anchors.right: parent.right
+    }
+
+    ScreenshotPreview.Wrapper {
+        id: screenshotPreview
+
+        screen: root.screen
+        // A bar popout that comes down into its corner takes the corner for as long as it's
+        // open, like the OSD gives way to the utilities
+        yielding: popoutsWrapper.content.hasCurrent && !popoutsWrapper.content.isDetached && popoutsWrapper.y + popoutsWrapper.height > root.height - implicitHeight
+
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
     }
 
     Toasts.Toasts {

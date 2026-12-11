@@ -68,6 +68,12 @@ Region {
     }
 
     R {
+        panel: root.panels.screenshotPreview
+        y: root.win.height - height
+        height: panel.height * (1 - root.panels.screenshotPreview.offsetScale) + root.borderThickness
+    }
+
+    R {
         panel: root.panels.popoutsWrapper
         width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
     }
