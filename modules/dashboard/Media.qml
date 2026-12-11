@@ -25,12 +25,18 @@ Item {
     // The tab grows by the panel, rather than the panel eating into the player. Not animated
     // here: the dashboard animates to its tab's size; the panel itself stretches open on the same
     // animation (as cykler-caelestia's drawers do)
-    implicitHeight: Tokens.sizes.dashboard.mediaTabHeight + (props.showMixer ? mixer.implicitHeight + Tokens.spacing.large : 0)
+    implicitHeight: playerHeight + Tokens.padding.large * 2 + (props.showMixer ? mixer.implicitHeight + Tokens.spacing.large : 0)
+    // The header over a square for the cover: the visualiser round it is as wide as its column,
+    // so with less height than that it ran into the header
+    readonly property real playerHeight: Math.max(Tokens.sizes.dashboard.mediaTabHeight - Tokens.padding.large * 2, header.implicitHeight + Tokens.spacing.medium + Tokens.sizes.dashboard.mediaSectionWidth)
 
     BackgroundShapes {
         anchors.fill: parent
     }
 
+    // As in cykler-caelestia: the player's column has the header (the panel toggle and which
+    // player it controls) over the cover and the details, and the lyrics beside it run the
+    // full height of the tab
     RowLayout {
         id: player
 
@@ -38,132 +44,187 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: Tokens.padding.large
-        height: Tokens.sizes.dashboard.mediaTabHeight - Tokens.padding.large * 2
+        height: root.playerHeight
         spacing: Tokens.spacing.extraLarge
 
-        CoverVisualiser {
-            Layout.fillHeight: true
-            implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
-        }
-
-        Item {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            spacing: Tokens.spacing.medium
 
-            state: Players.active ? "" : "noMedia"
+            RowLayout {
+                id: header
 
-            states: State {
-                name: "noMedia"
+                Layout.fillWidth: true
+                spacing: Tokens.spacing.extraSmall
 
-                PropertyChanges {
-                    noMedia.opacity: 1
-                    content.opacity: 0
+                IconButton {
+                    icon: "tune"
+                    type: root.props.showMixer ? IconButton.Filled : IconButton.Tonal
+                    checked: root.props.showMixer
+                    onClicked: root.props.showMixer = !root.props.showMixer
+                }
+
+                // Its menu drops over the cover and details, leaving the lyrics clear
+                SplitButton {
+                    type: SplitButton.Tonal
+                    expandOnLeft: true
+                    disabled: !Players.list.length
+                    active: menuItems.find(m => m.modelData === Players.active) ?? menuItems[0] ?? null
+                    menu.onItemSelected: item => Players.manualActive = (item as PlayerItem).modelData
+
+                    menuItems: playerList.instances
+                    fallbackIcon: "music_off"
+                    fallbackText: Tr.trCtx("No players", "no media players active")
+
+                    label.Layout.maximumWidth: Tokens.sizes.dashboard.mediaSectionWidth
+                    label.elide: Text.ElideRight
+
+                    stateLayer.disabled: true
+
+                    Variants {
+                        id: playerList
+
+                        model: Players.list
+
+                        PlayerItem {}
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
             }
 
-            transitions: [
-                Transition {
-                    from: ""
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: Tokens.spacing.extraLarge
 
-                    SequentialAnimation {
-                        Anim {
-                            target: content
-                            property: "opacity"
-                            type: Anim.DefaultEffects
-                        }
-                        Anim {
-                            target: noMedia
-                            property: "opacity"
-                            type: Anim.SlowEffects
-                        }
-                    }
-                },
-                Transition {
-                    to: ""
-
-                    SequentialAnimation {
-                        Anim {
-                            target: noMedia
-                            property: "opacity"
-                            type: Anim.DefaultEffects
-                        }
-                        Anim {
-                            target: content
-                            property: "opacity"
-                            type: Anim.SlowEffects
-                        }
-                    }
+                CoverVisualiser {
+                    Layout.fillHeight: true
+                    implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
                 }
-            ]
 
-            Loader {
-                id: noMedia
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: -Tokens.padding.extraLarge * 2
-                asynchronous: true
-                active: opacity > 0
-                opacity: 0
+                    state: Players.active ? "" : "noMedia"
 
-                sourceComponent: ColumnLayout {
-                    spacing: Tokens.spacing.small
+                    states: State {
+                        name: "noMedia"
 
-                    MaterialShape {
-                        Layout.topMargin: (pathBounds().height - implicitSize) / 2
-                        Layout.bottomMargin: (pathBounds().height - implicitSize) / 2 + Tokens.spacing.small
-                        Layout.alignment: Qt.AlignHCenter
-                        color: Colours.palette.m3primaryContainer
-                        implicitSize: icon.implicitHeight + Tokens.padding.extraLarge * 2
-                        shape: MaterialShape.ClamShell
-
-                        Behavior on color {
-                            CAnim {}
-                        }
-
-                        MaterialIcon {
-                            id: icon
-
-                            anchors.centerIn: parent
-                            text: "queue_music"
-                            fontStyle: Tokens.font.icon.builders.large.scale(2).build()
-                            color: Colours.palette.m3onPrimaryContainer
+                        PropertyChanges {
+                            noMedia.opacity: 1
+                            content.opacity: 0
                         }
                     }
 
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Tr.tr("Nothing playing")
-                        font: Tokens.font.headline.medium
+                    transitions: [
+                        Transition {
+                            from: ""
+
+                            SequentialAnimation {
+                                Anim {
+                                    target: content
+                                    property: "opacity"
+                                    type: Anim.DefaultEffects
+                                }
+                                Anim {
+                                    target: noMedia
+                                    property: "opacity"
+                                    type: Anim.SlowEffects
+                                }
+                            }
+                        },
+                        Transition {
+                            to: ""
+
+                            SequentialAnimation {
+                                Anim {
+                                    target: noMedia
+                                    property: "opacity"
+                                    type: Anim.DefaultEffects
+                                }
+                                Anim {
+                                    target: content
+                                    property: "opacity"
+                                    type: Anim.SlowEffects
+                                }
+                            }
+                        }
+                    ]
+
+                    Loader {
+                        id: noMedia
+
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: -Tokens.padding.extraLarge * 2
+                        asynchronous: true
+                        active: opacity > 0
+                        opacity: 0
+
+                        sourceComponent: ColumnLayout {
+                            spacing: Tokens.spacing.small
+
+                            MaterialShape {
+                                Layout.topMargin: (pathBounds().height - implicitSize) / 2
+                                Layout.bottomMargin: (pathBounds().height - implicitSize) / 2 + Tokens.spacing.small
+                                Layout.alignment: Qt.AlignHCenter
+                                color: Colours.palette.m3primaryContainer
+                                implicitSize: icon.implicitHeight + Tokens.padding.extraLarge * 2
+                                shape: MaterialShape.ClamShell
+
+                                Behavior on color {
+                                    CAnim {}
+                                }
+
+                                MaterialIcon {
+                                    id: icon
+
+                                    anchors.centerIn: parent
+                                    text: "queue_music"
+                                    fontStyle: Tokens.font.icon.builders.large.scale(2).build()
+                                    color: Colours.palette.m3onPrimaryContainer
+                                }
+                            }
+
+                            StyledText {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Tr.tr("Nothing playing")
+                                font: Tokens.font.headline.medium
+                            }
+
+                            StyledText {
+                                text: Tr.tr("Play something for it to show up here!")
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.body.large
+                            }
+                        }
                     }
 
-                    StyledText {
-                        text: Tr.tr("Play something for it to show up here!")
-                        color: Colours.palette.m3onSurfaceVariant
-                        font: Tokens.font.body.large
+                    Loader {
+                        id: content
+
+                        anchors.fill: parent
+                        asynchronous: true
+                        active: opacity > 0
+
+                        // In a layout of its own, so the details keep their height and stay centred
+                        sourceComponent: RowLayout {
+                            Details {
+                                Layout.fillWidth: true
+                            }
+                        }
                     }
                 }
             }
+        }
 
-            Loader {
-                id: content
-
-                anchors.fill: parent
-                asynchronous: true
-                active: opacity > 0
-
-                sourceComponent: RowLayout {
-                    spacing: Tokens.spacing.extraLarge
-
-                    Details {
-                        Layout.fillWidth: true
-                    }
-
-                    LyricsAndSelector {
-                        Layout.fillHeight: true
-                        implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
-                    }
-                }
-            }
+        LyricsAndSelector {
+            Layout.fillHeight: true
+            implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
         }
     }
 
@@ -198,18 +259,5 @@ Item {
                 }
             }
         }
-    }
-
-    // In the corner by the cover, which is round
-    IconButton {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.margins: Tokens.padding.large
-
-        icon: "tune"
-        type: IconButton.Tonal
-        isRound: true
-        checked: root.props.showMixer
-        onClicked: root.props.showMixer = !root.props.showMixer
     }
 }
