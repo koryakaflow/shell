@@ -12,6 +12,14 @@ Slider {
     property real oldValue
     property bool initialized
 
+    // Where the handle is drawn: on a critically damped spring behind visualPosition, which keeps
+    // its speed when the value changes again mid-way (an eased animation started over from slow
+    // on each wheel notch, so the handle lagged behind). Straight with the pointer while dragged.
+    property real shownPosition: visualPosition
+    property real shownVelocity
+    // Seconds for one period of the spring: glass-shell's "snappy"
+    readonly property real response: 0.25
+
     orientation: Qt.Vertical
 
     background: StyledRect {
@@ -35,7 +43,7 @@ Slider {
 
         property alias moving: icon.moving
 
-        y: root.visualPosition * (root.availableHeight - height)
+        y: root.shownPosition * (root.availableHeight - height)
         implicitWidth: root.width
         implicitHeight: root.width
 
@@ -120,9 +128,39 @@ Slider {
         }
     }
 
-    Behavior on value {
-        Anim {
-            type: Anim.StandardLarge
+    onVisualPositionChanged: {
+        if (pressed || !initialized) {
+            springFrames.stop();
+            shownVelocity = 0;
+            shownPosition = visualPosition;
+        } else {
+            springFrames.start();
+        }
+    }
+
+    FrameAnimation {
+        id: springFrames
+
+        onTriggered: {
+            const k = Math.pow(2 * Math.PI / root.response, 2);
+            const c = 2 * Math.sqrt(k);
+            const dt = Math.min(frameTime, 1 / 30);
+            const steps = Math.max(1, Math.ceil(dt * 480));
+            const h = dt / steps;
+            const to = root.visualPosition;
+            let x = root.shownPosition;
+            let v = root.shownVelocity;
+            for (let i = 0; i < steps; i++) {
+                v += (-k * (x - to) - c * v) * h;
+                x += v * h;
+            }
+            if (Math.abs(x - to) < 0.0005 && Math.abs(v) < 0.005) {
+                x = to;
+                v = 0;
+                stop();
+            }
+            root.shownVelocity = v;
+            root.shownPosition = x;
         }
     }
 }
