@@ -177,6 +177,23 @@ qreal Gpu::temperature() const {
     return m_temperature;
 }
 
+qreal Gpu::memoryUsed() const {
+    return m_memoryUsed;
+}
+
+qreal Gpu::memoryTotal() const {
+    return m_memoryTotal;
+}
+
+void Gpu::setMemory(qreal used, qreal total) {
+    if (std::abs(used - m_memoryUsed) < 1.0 && std::abs(total - m_memoryTotal) < 1.0) {
+        return;
+    }
+    m_memoryUsed = used;
+    m_memoryTotal = total;
+    emit memoryChanged();
+}
+
 void Gpu::setType(GpuType value) {
     if (value == m_type) {
         return;
@@ -208,6 +225,7 @@ void Gpu::tick() {
     if (m_type == GpuType::Generic) {
         readGenericUsage();
         readGpuTemperature();
+        readGenericMemory();
     } else if (m_type == GpuType::Nvidia) {
         startNvidiaUsage();
     } else {
@@ -336,7 +354,7 @@ void Gpu::startNvidiaUsage() {
     m_nvidiaQuerying = true;
     const int generation = m_generation;
     runProcess(u"nvidia-smi"_s,
-        { u"--query-gpu=utilization.gpu,temperature.gpu"_s, u"--format=csv,noheader,nounits"_s },
+        { u"--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total"_s, u"--format=csv,noheader,nounits"_s },
         [this, generation](const QByteArray& out) {
             m_nvidiaQuerying = false;
 
@@ -361,7 +379,40 @@ void Gpu::startNvidiaUsage() {
                 m_temperature = temp;
                 emit temperatureChanged();
             }
+            // In MiB
+            if (parts.size() >= 4) {
+                bool ok3 = false;
+                bool ok4 = false;
+                const qreal used = parts.at(2).trimmed().toDouble(&ok3);
+                const qreal total = parts.at(3).trimmed().toDouble(&ok4);
+                if (ok3 && ok4) {
+                    setMemory(used * 1024.0, total * 1024.0);
+                }
+            }
         });
+}
+
+void Gpu::readGenericMemory() {
+    qreal used = 0.0;
+    qreal total = 0.0;
+    for (const QString& busy : std::as_const(m_busyFiles)) {
+        const QString dir = busy.section(u'/', 0, -2);
+        QFile u(dir + u"/mem_info_vram_used"_s);
+        QFile t(dir + u"/mem_info_vram_total"_s);
+        if (!u.open(QIODevice::ReadOnly | QIODevice::Text) || !t.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            continue;
+        }
+        bool ok1 = false;
+        bool ok2 = false;
+        // In bytes
+        const qreal cardUsed = u.readAll().trimmed().toDouble(&ok1);
+        const qreal cardTotal = t.readAll().trimmed().toDouble(&ok2);
+        if (ok1 && ok2) {
+            used += cardUsed / 1024.0;
+            total += cardTotal / 1024.0;
+        }
+    }
+    setMemory(used, total);
 }
 
 void Gpu::readGpuTemperature() {
@@ -374,6 +425,7 @@ void Gpu::readGpuTemperature() {
 }
 
 void Gpu::resetUsage() {
+    setMemory(0.0, 0.0);
     if (std::abs(m_percentage) > 0.0001) {
         m_percentage = 0.0;
         emit percentageChanged();

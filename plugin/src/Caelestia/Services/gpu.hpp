@@ -21,6 +21,9 @@ class Gpu : public TickingService {
     Q_PROPERTY(bool detecting READ detecting NOTIFY detectingChanged)
     Q_PROPERTY(qreal percentage READ percentage NOTIFY percentageChanged)
     Q_PROPERTY(qreal temperature READ temperature NOTIFY temperatureChanged)
+    // Video memory in KiB (as Memory has it); 0 when unknown
+    Q_PROPERTY(qreal memoryUsed READ memoryUsed NOTIFY memoryChanged)
+    Q_PROPERTY(qreal memoryTotal READ memoryTotal NOTIFY memoryChanged)
 
 public:
     explicit Gpu(QObject* parent = nullptr);
@@ -30,6 +33,8 @@ public:
     [[nodiscard]] bool detecting() const;
     [[nodiscard]] qreal percentage() const;
     [[nodiscard]] qreal temperature() const;
+    [[nodiscard]] qreal memoryUsed() const;
+    [[nodiscard]] qreal memoryTotal() const;
 
 signals:
     void typeChanged();
@@ -37,6 +42,7 @@ signals:
     void detectingChanged();
     void percentageChanged();
     void temperatureChanged();
+    void memoryChanged();
 
 protected:
     void tick() override;
@@ -55,6 +61,9 @@ private:
     void readGenericUsage();
     void startNvidiaUsage();
     void readGpuTemperature();
+    // amdgpu's mem_info_vram_used/total beside each busy file, summed over the cards
+    void readGenericMemory();
+    void setMemory(qreal used, qreal total);
     void resetUsage();
 
     // Runs a one-shot process, delivering its stdout to callback exactly once (empty
@@ -74,6 +83,8 @@ private:
     bool m_detecting = false;
     qreal m_percentage = 0.0;
     qreal m_temperature = 0.0;
+    qreal m_memoryUsed = 0.0;
+    qreal m_memoryTotal = 0.0;
 
     // /sys/class/drm card busy files, enumerated once at construction (the card
     // set is static at runtime) and reused by resolution and the tick path.

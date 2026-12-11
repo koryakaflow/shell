@@ -17,6 +17,9 @@ StyledRect {
     required property color accent
     required property real usage
     required property real temperature
+    // Video memory in KiB, shown under the temperature when there's a total (the GPU's)
+    property real memoryUsed
+    property real memoryTotal
 
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
@@ -105,6 +108,34 @@ StyledRect {
             implicitHeight: Tokens.padding.small
             fgColour: root.accent
             indeterminate: isNaN(root.usage) || isNaN(root.temperature)
+        }
+
+        RowLayout {
+            Layout.topMargin: Tokens.spacing.small
+            Layout.leftMargin: -Tokens.padding.extraSmall
+            visible: root.memoryTotal > 0
+            spacing: Tokens.spacing.extraSmall
+
+            MaterialIcon {
+                Layout.topMargin: Math.round(fontInfo.pointSize * 0.08)
+                text: "memory_alt"
+                color: root.accent
+                fontStyle: Tokens.font.icon.medium
+                fill: 1
+            }
+
+            StyledText {
+                // TRANSLATORS: %1 = video memory in use of the total, e.g. "1.1 / 12 GiB"
+                text: Tr.tr("VRAM %1").arg(Units.formatKibUsage(root.memoryUsed, root.memoryTotal))
+                font: Tokens.font.body.builders.medium.build()
+            }
+        }
+
+        StyledProgressBar {
+            visible: root.memoryTotal > 0
+            value: root.memoryTotal > 0 ? root.memoryUsed / root.memoryTotal : 0
+            implicitHeight: Tokens.padding.small
+            fgColour: root.accent
         }
     }
 
