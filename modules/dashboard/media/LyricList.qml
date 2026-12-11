@@ -269,11 +269,11 @@ Item {
         enabled: opacity > 0
 
         onCurrentIndexChanged: follow(true)
-        onWidthChanged: Qt.callLater(() => follow(false))
-        onHeightChanged: Qt.callLater(() => follow(false))
+        onWidthChanged: Qt.callLater(() => lyrics?.follow?.(false))
+        onHeightChanged: Qt.callLater(() => lyrics?.follow?.(false))
         onVisibleChanged: {
             if (visible)
-                Qt.callLater(() => follow(false));
+                Qt.callLater(() => lyrics?.follow?.(false));
         }
         onContentYChanged: {
             if (scrollAnim.running || jumping)
@@ -282,13 +282,13 @@ Item {
             resumeTimer.restart();
         }
 
-        Component.onCompleted: Qt.callLater(() => follow(false))
+        Component.onCompleted: Qt.callLater(() => lyrics?.follow?.(false))
 
         Connections {
             function onLyricListChanged(): void {
                 lyrics.following = true;
                 resumeTimer.stop();
-                Qt.callLater(() => lyrics.follow(false));
+                Qt.callLater(() => lyrics?.follow?.(false));
             }
 
             target: root
@@ -321,7 +321,7 @@ Item {
 
             // The dashboard builds its panes asynchronously, a few lines per frame, so
             // the current line may only turn up after the first attempts to centre it
-            onHeightChanged: Qt.callLater(() => lyrics.follow(false))
+            onHeightChanged: Qt.callLater(() => lyrics?.follow?.(false))
 
             Repeater {
                 id: linesRepeater
