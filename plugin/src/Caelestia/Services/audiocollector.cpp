@@ -5,6 +5,8 @@
 #include <pipewire/pipewire.h>
 
 #include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <mutex>
 #include <span>
 #include <stop_token>
@@ -135,6 +137,8 @@ void PipeWireWorker::streamStateChanged(pw_stream_state state) {
     case PW_STREAM_STATE_STREAMING:
         pw_loop_update_timer(pw_main_loop_get_loop(m_loop), m_timer, nullptr, nullptr, false);
         break;
+    // Lost PipeWire (its connection dropped, not just an error on the stream): start over
+    case PW_STREAM_STATE_UNCONNECTED:
     case PW_STREAM_STATE_ERROR:
         pw_main_loop_quit(m_loop);
         break;
@@ -239,8 +243,18 @@ void AudioCollector::start() {
 
     clearBuffer();
 
-    m_thread = std::jthread([this](std::stop_token token) {
-        const PipeWireWorker worker(std::move(token), this);
+    m_thread = std::jthread([this](const std::stop_token& token) {
+        // The stream ends on its own when it errors (the device it captured went away, PipeWire
+        // restarted): connect again after a moment, or it stays dead while anyone still holds a ref
+        std::mutex mutex;
+        std::condition_variable_any wake;
+        while (!token.stop_requested()) {
+            { const PipeWireWorker worker(token, this); }
+            std::unique_lock lock(mutex);
+            wake.wait_for(lock, token, std::chrono::seconds(1), [] {
+                return false;
+            });
+        }
     });
 }
 
