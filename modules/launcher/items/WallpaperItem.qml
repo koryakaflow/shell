@@ -12,15 +12,24 @@ Item {
 
     required property FileSystemEntry modelData
     required property ScreenState screenState
+    // Set by the list (WallpaperList.qml), which also takes the pointer: where it is in the row,
+    // in wallpapers from the middle, and how much of it is in the row (0 out at the sides)
+    property bool isCurrent
+    property bool hovered
+    property real away
+    property real edge: 1
 
-    scale: 0.5
-    opacity: 0
-    z: PathView.z ?? 0 // qmllint disable missing-property
-
-    Component.onCompleted: {
-        scale = Qt.binding(() => PathView.isCurrentItem ? 1 : PathView.onPath ? 0.8 : 0);
-        opacity = Qt.binding(() => PathView.onPath ? 1 : 0);
+    function press(x: real, y: real): void {
+        stateLayer.manualPressOverride = true;
+        stateLayer.press(x, y);
     }
+
+    function release(): void {
+        stateLayer.manualPressOverride = false;
+    }
+
+    scale: (1 - 0.2 * Math.min(1, away)) * (0.5 + 0.5 * edge)
+    opacity: edge
 
     implicitWidth: image.width + Tokens.padding.medium * 2
     implicitHeight: image.height + label.height + Tokens.spacing.extraSmall + Tokens.padding.large + Tokens.padding.medium
@@ -28,17 +37,15 @@ Item {
     StateLayer {
         id: stateLayer
 
+        enabled: false
+        manualHoverOverride: root.hovered
         radius: Tokens.rounding.large
-        onClicked: {
-            Wallpapers.setWallpaper(root.modelData.path);
-            root.screenState.launcher = false;
-        }
     }
 
     Elevation {
         anchors.fill: image
         radius: image.radius
-        opacity: root.PathView.isCurrentItem ? 1 : 0
+        opacity: root.isCurrent ? 1 : 0
         level: 4
 
         Behavior on opacity {
@@ -69,7 +76,7 @@ Item {
         Visual {
             anchors.fill: parent
             source: root.modelData.path
-            playing: (root.PathView.isCurrentItem && PersistentState.wallpaperPlaying) || stateLayer.containsMouse
+            playing: (root.isCurrent && PersistentState.wallpaperPlaying) || root.hovered
         }
     }
 
@@ -88,13 +95,4 @@ Item {
         font: Tokens.font.label.medium
     }
 
-    Behavior on scale {
-        Anim {}
-    }
-
-    Behavior on opacity {
-        Anim {
-            type: Anim.DefaultEffects
-        }
-    }
 }
