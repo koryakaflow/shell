@@ -107,6 +107,15 @@ ScrollBar {
                 hideDelay.restart();
         }
 
+        // Scrolled by the wheel or a touchpad (SmoothScroll.qml), which `moving` doesn't cover
+        function onMovementStarted(): void {
+            root.shouldBeActive = true;
+        }
+
+        function onMovementEnded(): void {
+            hideDelay.restart();
+        }
+
         target: root.flickable
     }
 

@@ -8,6 +8,7 @@ import Caelestia.I18n
 import Caelestia.Models
 import Caelestia.Multimedia
 import qs.components
+import qs.components.containers
 import qs.components.controls
 import qs.components.effects
 import qs.components.filedialog
@@ -109,6 +110,10 @@ Item {
                     return root.dialog.cwd.join("/");
             }
             onPathChanged: view.currentIndex = -1
+        }
+
+        SmoothScroll {
+            flickable: view
         }
 
         delegate: FileEntry {}

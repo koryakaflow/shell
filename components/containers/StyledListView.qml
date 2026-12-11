@@ -23,6 +23,11 @@ ListView {
         }
     }
 
+    // The wheel and a touchpad: ours, not Qt's (see SmoothScroll.qml). A drag is still Qt's
+    SmoothScroll {
+        flickable: root
+    }
+
     Timer {
         running: root.doneFakeFlick
         interval: 10
