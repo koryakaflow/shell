@@ -28,7 +28,8 @@ Item {
     }
 
     readonly property real nonAnimHeight: (content.item as Content)?.nonAnimHeight ?? 0
-    readonly property bool shouldBeActive: screenState.dashboard && Config.dashboard.enabled
+    // Gives way to the session menu, like the utilities do: wide tabs would run into it
+    readonly property bool shouldBeActive: screenState.dashboard && Config.dashboard.enabled && !(screenState.session && Config.session.enabled)
     property real offsetScale: shouldBeActive ? 0 : 1
 
     visible: offsetScale < 1
