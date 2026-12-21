@@ -151,6 +151,28 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 
             icon: "rounded_corner"
+            label: Tr.tr("Frame corners")
+            // TRANSLATORS: %1 = a size in pixels
+            valueLabel: GlobalConfig.border.rounding > 0 ? Tr.tr("%1 px").arg(GlobalConfig.border.rounding) : Tr.trCtx("Off", "frame corners")
+            value: GlobalConfig.border.rounding / 50
+            onMoved: v => GlobalConfig.border.rounding = Math.round(v * 50)
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            icon: "line_weight"
+            label: Tr.tr("Frame thickness")
+            valueLabel: Tr.tr("%1 px").arg(GlobalConfig.border.thickness)
+            // Never none: the bar and panels pad by it
+            value: (GlobalConfig.border.thickness - 1) / 29
+            onMoved: v => GlobalConfig.border.thickness = 1 + Math.round(v * 29)
+        }
+
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            icon: "fit_screen"
             label: Tr.tr("Screen corners")
             // TRANSLATORS: %1 = the radius of the screen's rounded corners in pixels
             valueLabel: GlobalConfig.border.screenRounding > 0 ? Tr.tr("%1 px").arg(GlobalConfig.border.screenRounding) : Tr.trCtx("Off", "screen corners")
