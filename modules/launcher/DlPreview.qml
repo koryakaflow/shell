@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -24,7 +25,7 @@ Item {
         anchors.margins: Tokens.padding.small
 
         clip: true
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.large
 
         ColumnLayout {
@@ -91,7 +92,7 @@ Item {
 
                         visible: !Downloads.loading
                         text: Downloads.error ? "error" : "link"
-                        color: Downloads.error ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                        color: Downloads.error ? Colours.palette.error : Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
@@ -100,7 +101,7 @@ Item {
 
                         width: Math.min(implicitWidth, area.width)
                         text: Downloads.loading ? "Fetching info…" : Downloads.error || "Paste a link to download"
-                        color: Downloads.error ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                        color: Downloads.error ? Colours.palette.error : Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
@@ -128,7 +129,7 @@ Item {
 
                         MaterialIcon {
                             text: "downloading"
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                         }
 
                         StyledText {
@@ -141,7 +142,7 @@ Item {
 
                         StyledText {
                             text: [`${Math.round(job.modelData.progress * 100)}%`, job.modelData.speed, job.modelData.eta].filter(Boolean).join(" • ")
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: Tokens.font.label.small
                         }
 
@@ -159,7 +160,7 @@ Item {
 
                                 anchors.centerIn: parent
                                 text: "close"
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
                         }
                     }

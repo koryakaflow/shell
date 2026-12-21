@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.effects
 import qs.services
@@ -24,7 +25,7 @@ RowLayout {
 
     readonly property real avatarSize: Math.round(36 * sizeScale)
     readonly property font nameFont: Tokens.font.body.builders.medium.size(Math.max(6, Math.round(Tokens.font.body.medium.pointSize * sizeScale))).weight(bold ? Font.Bold : Font.Normal).build()
-    readonly property color nameColour: !plated ? "white" : member.speaking ? speakingColour : Colours.palette.m3onSurface
+    readonly property color nameColour: !plated ? "white" : member.speaking ? speakingColour : Colours.palette.onSurface
 
     layoutDirection: mirrored ? Qt.RightToLeft : Qt.LeftToRight
     spacing: Math.round(Tokens.spacing.small * sizeScale)
@@ -37,7 +38,7 @@ RowLayout {
             anchors.fill: parent
             anchors.margins: ring.border.width + 1
             radius: Tokens.rounding.full
-            color: Colours.palette.m3surfaceContainerHigh
+            color: Colours.palette.surfaceContainerHigh
 
             Image {
                 anchors.fill: parent
@@ -73,7 +74,7 @@ RowLayout {
         implicitWidth: plate.implicitWidth + (root.plated ? Math.round(Tokens.padding.medium * root.sizeScale) * 2 : 0)
         implicitHeight: plate.implicitHeight + (root.plated ? Math.round(Tokens.padding.small * root.sizeScale * 1.5) : 0)
         radius: Tokens.rounding.full
-        color: root.plated ? Colours.palette.m3surfaceContainer : "transparent"
+        color: root.plated ? Colours.palette.surfaceContainer : "transparent"
 
         RowLayout {
             id: plate
@@ -124,7 +125,7 @@ RowLayout {
             MaterialIcon {
                 visible: !!(root.member.deaf || root.member.mute)
                 text: root.member.deaf ? "headset_off" : "mic_off"
-                color: root.plated ? Colours.palette.m3error : "white"
+                color: root.plated ? Colours.palette.error : "white"
                 fontStyle: Tokens.font.icon.size(Math.max(6, Math.round(Tokens.font.icon.small.pointSize * root.sizeScale))).build()
             }
         }

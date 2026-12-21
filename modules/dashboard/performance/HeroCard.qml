@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import M3Shapes
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.utils
 
 StyledRect {
@@ -21,7 +21,7 @@ StyledRect {
     property real memoryUsed
     property real memoryTotal
 
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.extraLarge
 
     implicitWidth: Tokens.sizes.dashboard.perfHeroCardWidth
@@ -72,7 +72,7 @@ StyledRect {
             Layout.fillWidth: true
             text: root.subLabel
             font: Tokens.font.body.small
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             elide: Text.ElideRight
         }
     }
@@ -90,7 +90,7 @@ StyledRect {
         HeroStat {
             accent: root.accent
             icon: root.temperature > 90 ? "thermometer_alert" : "thermometer"
-            iconColour: root.temperature > 90 ? Colours.palette.m3error : root.accent
+            iconColour: root.temperature > 90 ? Colours.palette.error : root.accent
             text: Units.formatSensorTemp(root.temperature)
             value: root.temperature / 100
             indeterminate: isNaN(root.usage) || isNaN(root.temperature)
@@ -113,7 +113,7 @@ StyledRect {
         anchors.margins: Tokens.padding.medium
 
         implicitSize: Tokens.sizes.dashboard.perfUsageShapeSize
-        color: Colours.palette.m3secondaryContainer
+        color: Colours.palette.secondaryContainer
         shape: {
             if (root.usage >= 0.8)
                 return MaterialShape.SoftBurst;
@@ -134,7 +134,7 @@ StyledRect {
 
             // TRANSLATORS: labels the CPU or GPU utilisation percentage shown below it
             text: Tr.trCtx("Usage", "resource usage")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.small
         }
 

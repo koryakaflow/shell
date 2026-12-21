@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.launcher.services
@@ -25,7 +26,7 @@ Item {
         anchors.fill: parent
 
         visible: root.active
-        color: Qt.alpha(Colours.palette.m3secondaryContainer, 0.6)
+        color: Qt.alpha(Colours.palette.secondaryContainer, 0.6)
         radius: Tokens.rounding.large
     }
 
@@ -55,7 +56,7 @@ Item {
 
                 visible: !(root.modelData?.image ?? false)
                 text: "content_paste"
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
@@ -92,7 +93,7 @@ Item {
                 visible: root.modelData?.pinned ?? false
                 text: "push_pin"
                 fill: 1
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
             }
 
             StyledText {
@@ -100,7 +101,7 @@ Item {
 
                 visible: root.modelData?.image ?? false
                 text: Tr.tr("Image")
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 font: Tokens.font.label.medium
             }
         }
@@ -121,7 +122,7 @@ Item {
                 anchors.right: parent.right
 
                 text: root.modelData?.preview ?? ""
-                color: root.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                color: root.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
@@ -135,7 +136,7 @@ Item {
 
                 text: root.modelData?.info ?? ""
                 font: Tokens.font.body.small
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 elide: Text.ElideRight
             }
         }

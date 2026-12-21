@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -386,7 +387,7 @@ Item {
 
                 visible: row.isHeader
                 text: row.modelData.title ?? ""
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.large
             }
 
@@ -434,7 +435,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         opacity: shown ? 1 : 0
-        color: Colours.palette.m3onSurfaceVariant
+        color: Colours.palette.onSurfaceVariant
         font: Tokens.font.label.small
 
         Behavior on opacity {
@@ -456,7 +457,7 @@ Item {
         implicitHeight: copyHint.implicitHeight
 
         radius: Tokens.rounding.full
-        color: Colours.palette.m3surfaceContainerHigh
+        color: Colours.palette.surfaceContainerHigh
 
         StateLayer {
             id: layer
@@ -469,7 +470,7 @@ Item {
             anchors.centerIn: parent
 
             text: arrow.icon
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.small
         }
     }

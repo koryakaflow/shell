@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -80,14 +81,14 @@ Scope {
             readonly property color speakingColour: {
                 const c = config.speakingColour;
                 if (c === "secondary")
-                    return Colours.palette.m3secondary;
+                    return Colours.palette.secondary;
                 if (c === "tertiary")
-                    return Colours.palette.m3tertiary;
+                    return Colours.palette.tertiary;
                 if (c === "green")
                     return "#23a55a"; // Discord's
                 if (c === "white")
                     return "white";
-                return Colours.palette.m3primary;
+                return Colours.palette.primary;
             }
 
             // Rows there's room for: maxMembers, and never more than fit on the screen
@@ -231,7 +232,7 @@ Scope {
 
                     screen: scope.modelData
                     name: "discord-overlay-move"
-                    color: Qt.alpha(Colours.palette.m3scrim, 0.35)
+                    color: Qt.rgba(0, 0, 0, 0.35)
 
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -272,7 +273,7 @@ Scope {
                         radius: Tokens.rounding.medium
                         color: "transparent"
                         border.width: 2
-                        border.color: Colours.palette.m3primary
+                        border.color: Colours.palette.primary
 
                         MouseArea {
                             anchors.fill: parent
@@ -301,7 +302,7 @@ Scope {
                         implicitWidth: hint.implicitWidth + Tokens.padding.large * 2
                         implicitHeight: hint.implicitHeight + Tokens.padding.large * 2
                         radius: Tokens.rounding.large
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
 
                         ColumnLayout {
                             id: hint
@@ -318,7 +319,7 @@ Scope {
                             StyledText {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: Tr.tr("It keeps to the nearest corner, or the middle of the side. Enter or Esc when done")
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.body.small
                             }
 

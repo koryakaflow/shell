@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.utils
 import qs.modules.launcher.services
 
@@ -303,7 +303,7 @@ Item {
 
         MaterialIcon {
             text: root.state === "downloads" ? (Downloads.error ? "error" : Downloads.loading ? "cloud_sync" : "link") : root.state === "wallpapers" ? "wallpaper_slideshow" : root.state === "clipboard" && Clipboard.entries.length === 0 ? "content_paste_off" : "manage_search"
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
             anchors.verticalCenter: parent.verticalCenter
@@ -314,13 +314,13 @@ Item {
 
             StyledText {
                 text: root.state === "downloads" ? (Downloads.error ? "Couldn't get that link" : Downloads.loading ? "Fetching info…" : "Paste a link") : root.state === "wallpapers" ? Tr.tr("No wallpapers found") : root.state === "clipboard" && Clipboard.entries.length === 0 ? Tr.tr("Clipboard is empty") : Tr.tr("No results")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }
 
             StyledText {
-                text: root.state === "downloads" ? (Downloads.loading ? "Asking yt-dlp what's there" : "Videos, audio and playlists, with yt-dlp") : root.state === "wallpapers" && Wallpapers.list.length === 0 ? Tr.tr("Try putting some wallpapers in %1").arg(Paths.shortenHome(Paths.wallsdir)) : root.state === "clipboard" && Clipboard.entries.length === 0 ? Tr.tr("Copy something and it will show up here") : Tr.tr("Try searching for something else")
-                color: Colours.palette.m3onSurfaceVariant
+                text: root.state === "downloads" ? (Downloads.loading ? "Asking yt-dlp what's there" : "Videos, audio and playlists, with yt-dlp") : root.state === "wallpapers" && Wallpapers.model.entries.length === 0 ? Tr.tr("Try putting some wallpapers in %1").arg(Paths.shortenHome(LibConfig.wallpapersDir)) : root.state === "clipboard" && Clipboard.entries.length === 0 ? Tr.tr("Copy something and it will show up here") : Tr.tr("Try searching for something else")
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.medium
             }
         }

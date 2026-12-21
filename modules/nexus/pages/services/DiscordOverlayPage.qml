@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import Quickshell.Hyprland
@@ -136,7 +137,7 @@ PageBase {
             Layout.leftMargin: Tokens.padding.small
             Layout.bottomMargin: Tokens.spacing.medium
             text: DiscordVoice.connected ? Tr.tr("Who is in your voice channel, in a corner over everything. Connected to Discord.") : Tr.tr("Who is in your voice channel, in a corner over everything. Needs Vencord's ShellVoice plugin; Discord isn't connected.")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.body.small
             wrapMode: Text.WordWrap
         }

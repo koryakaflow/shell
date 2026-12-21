@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell.Io
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.launcher.items
@@ -142,7 +143,7 @@ Item {
 
         visible: !!root.entry && !!root.shown
         clip: true
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.large
 
         Item {
@@ -202,7 +203,7 @@ Item {
 
                     visible: !!root.shown && !root.shown.image && !root.showsMedia && !root.mediaPending
                     radius: Tokens.rounding.medium
-                    color: Colours.palette.m3surfaceContainerLowest
+                    color: Colours.palette.surfaceContainerLowest
 
                     StyledText {
                         anchors.fill: parent
@@ -330,7 +331,7 @@ Item {
         implicitHeight: badgeRow.implicitHeight + Tokens.padding.small
 
         radius: Tokens.rounding.full
-        color: primary ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainerHighest
+        color: primary ? Colours.palette.secondaryContainer : Colours.palette.surfaceContainerHighest
 
         Row {
             id: badgeRow
@@ -344,14 +345,14 @@ Item {
 
                 visible: badge.icon !== ""
                 text: badge.icon
-                color: badge.primary ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                color: badge.primary ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
             }
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: badge.label
-                color: badge.primary ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                color: badge.primary ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.medium
             }
         }
@@ -370,7 +371,7 @@ Item {
         implicitHeight: buttonText.implicitHeight + Tokens.padding.small * 2
 
         radius: Tokens.rounding.full
-        color: danger ? Colours.palette.m3errorContainer : Colours.palette.m3surfaceContainerHigh
+        color: danger ? Colours.palette.errorContainer : Colours.palette.surfaceContainerHigh
 
         StateLayer {
             radius: button.radius
@@ -383,7 +384,7 @@ Item {
             anchors.centerIn: parent
 
             text: `${button.keys} ${button.label}`
-            color: button.danger ? Colours.palette.m3onErrorContainer : Colours.palette.m3onSurfaceVariant
+            color: button.danger ? Colours.palette.onErrorContainer : Colours.palette.onSurfaceVariant
             font: Tokens.font.label.small
         }
     }

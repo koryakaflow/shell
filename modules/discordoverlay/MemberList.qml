@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -54,12 +55,12 @@ ColumnLayout {
         implicitWidth: root.avatarSize
         implicitHeight: root.avatarSize
         radius: Tokens.rounding.full
-        color: root.config.background ? Colours.palette.m3surfaceContainer : Qt.alpha("black", 0.55)
+        color: root.config.background ? Colours.palette.surfaceContainer : Qt.alpha("black", 0.55)
 
         StyledText {
             anchors.centerIn: parent
             text: `+${root.hidden}`
-            color: root.config.background ? Colours.palette.m3onSurface : "white"
+            color: root.config.background ? Colours.palette.onSurface : "white"
             font: Tokens.font.body.builders.small.size(Math.max(6, Math.round(Tokens.font.body.small.pointSize * root.config.scale))).weight(Font.Bold).build()
         }
     }

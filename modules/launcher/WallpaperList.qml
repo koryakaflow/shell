@@ -3,9 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components.controls
-import qs.services
 import qs.modules.launcher.items
+import qs.modules.launcher.services
 
 // The wallpapers in a loop, the one in the middle previewed. The row is moved by its own position
 // only (`strip.pos`, in places: 2.5 is halfway between two, and past the last it goes on from the
@@ -32,7 +33,7 @@ Item {
         let outerMargins = 0;
         if (panels.popouts.hasCurrent && panels.popouts.currentCenter + panels.popouts.nonAnimHeight / 2 > screen.height - content.implicitHeight - Config.border.thickness * 2)
             outerMargins = panels.popouts.nonAnimWidth;
-        if ((screenState.utilities || screenState.sidebar) && panels.utilities.implicitWidth > outerMargins)
+        if (panels.utilities.shouldBeActive && panels.utilities.implicitWidth > outerMargins)
             outerMargins = panels.utilities.implicitWidth;
         const maxWidth = screen.width - Config.border.rounding * 4 - (barMargins + outerMargins) * 2;
 
@@ -50,7 +51,7 @@ Item {
     }
 
     readonly property string query: search.text.split(" ").slice(1).join(" ")
-    readonly property var wallpapers: Wallpapers.query(query)
+    readonly property var wallpapers: WallpaperSearch.query(query)
 
     // What the launcher uses of a list
     readonly property int count: wallpapers.length
@@ -84,7 +85,7 @@ Item {
     }
 
     onWallpapersChanged: {
-        strip.jumpTo(query ? 0 : Math.max(0, wallpapers.findIndex(w => w.path === Wallpapers.actualCurrent)));
+        strip.jumpTo(query ? 0 : Math.max(0, wallpapers.findIndex(w => w.path === Wallpapers.currentCommitted)));
         Qt.callLater(updateCurrentItem);
     }
     onCurrentIndexChanged: updateCurrentItem()
@@ -92,11 +93,14 @@ Item {
     onCurrentPlaceChanged: updateCurrentItem()
     onCurrentItemChanged: {
         if (currentItem)
-            Wallpapers.preview((currentItem as WallpaperItem).modelData.path);
+            Wallpapers.setWallpaper((currentItem as WallpaperItem).modelData.path, false);
     }
 
-    Component.onCompleted: strip.jumpTo(Math.max(0, wallpapers.findIndex(w => w.path === Wallpapers.actualCurrent)))
-    Component.onDestruction: Wallpapers.stopPreview()
+    Component.onCompleted: strip.jumpTo(Math.max(0, wallpapers.findIndex(w => w.path === Wallpapers.currentCommitted)))
+    Component.onDestruction: {
+        Wallpapers.reset();
+        Colours.reset();
+    }
 
     implicitWidth: Math.min(numItems, count) * itemWidth
     clip: true
@@ -369,10 +373,7 @@ Item {
             } else {
                 const k = strip.placeAt(event.x);
                 if (k === Math.round(strip.pos) && !strip.moving) {
-                    const path = root.wallpapers[root.wrap(k)].path;
-                    if (Colours.scheme === "dynamic" && path !== Wallpapers.actualCurrent)
-                        Wallpapers.previewColourLock = true;
-                    Wallpapers.setWallpaper(path);
+                    Wallpapers.setWallpaper(root.wallpapers[root.wrap(k)].path);
                     root.screenState.launcher = false;
                 } else {
                     strip.springTo(k);

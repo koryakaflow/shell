@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.modules.launcher.services
@@ -48,7 +49,7 @@ Item {
 
                 visible: thumb.status !== Image.Ready
                 text: root.modelData?.icon ?? "download"
-                color: root.modelData?.kind === "info" ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: root.modelData?.kind === "info" ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 fontStyle: Tokens.font.icon.builders.large.scale(1.3).build()
             }
 
@@ -82,7 +83,7 @@ Item {
                 anchors.right: parent.right
 
                 text: root.modelData?.label ?? ""
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
@@ -96,7 +97,7 @@ Item {
 
                 text: root.modelData?.detail ?? ""
                 font: Tokens.font.body.small
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 elide: Text.ElideRight
             }
         }

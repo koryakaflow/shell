@@ -7,6 +7,7 @@ import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -25,7 +26,7 @@ StyledRect {
 
     implicitHeight: header.implicitHeight + Tokens.padding.medium * 2 + Tokens.spacing.small + (streams.length === 0 ? empty.implicitHeight : Math.min(streams.length, maxRows) * (rowHeight + list.spacing) - list.spacing)
 
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
     radius: Tokens.rounding.large
 
     RowLayout {
@@ -39,20 +40,20 @@ StyledRect {
 
         MaterialIcon {
             text: "tune"
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
         }
 
         StyledText {
             Layout.fillWidth: true
             text: Tr.tr("App volumes")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.medium
         }
 
         StyledText {
             visible: root.streams.length > 0
             text: Tr.trN("%n app", "%n apps", root.streams.length)
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.small
         }
     }
@@ -66,7 +67,7 @@ StyledRect {
         anchors.topMargin: Tokens.spacing.small
         visible: root.streams.length === 0
         text: Tr.tr("No apps playing audio")
-        color: Colours.palette.m3outline
+        color: Colours.palette.outline
         font: Tokens.font.body.small
     }
 
@@ -117,7 +118,7 @@ StyledRect {
                         anchors.centerIn: parent
                         visible: !appIcon.visible
                         text: Icons.getVolumeIcon(row.volume, row.muted)
-                        color: row.muted ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                        color: row.muted ? Colours.palette.error : Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -131,14 +132,14 @@ StyledRect {
                 StyledText {
                     Layout.fillWidth: true
                     text: Audio.getStreamName(row.modelData)
-                    color: row.muted ? Colours.palette.m3outline : Colours.palette.m3onSurface
+                    color: row.muted ? Colours.palette.outline : Colours.palette.onSurface
                     font: Tokens.font.body.medium
                     elide: Text.ElideRight
                 }
 
                 StyledText {
                     text: row.muted ? Tr.tr("Muted") : Strings.percentOne(row.volume)
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     font: Tokens.font.label.medium
                 }
             }
