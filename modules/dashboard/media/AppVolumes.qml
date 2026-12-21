@@ -130,10 +130,22 @@ StyledRect {
                 }
 
                 StyledText {
-                    Layout.fillWidth: true
+                    Layout.fillWidth: !media.visible
                     text: Audio.getStreamName(row.modelData)
                     color: row.muted ? Colours.palette.outline : Colours.palette.onSurface
                     font: Tokens.font.body.medium
+                    elide: Text.ElideRight
+                }
+
+                // What it plays, to tell the same app's streams apart
+                StyledText {
+                    id: media
+
+                    Layout.fillWidth: true
+                    visible: text
+                    text: Audio.getStreamMedia(row.modelData)
+                    color: Colours.palette.outline
+                    font: Tokens.font.body.small
                     elide: Text.ElideRight
                 }
 

@@ -105,6 +105,19 @@ Singleton {
         return stream.properties["application.name"] || stream.description || stream.name || Tr.trCtx("Unknown application", "unknown application audio stream");
     }
 
+    // What a stream is playing when it says (a browser tab's title, a track), to tell an app's streams
+    // apart; empty when that's only the app again ("Spotify", "Zen Browser output", "Playback")
+    function getStreamMedia(stream: PwNode): string {
+        if (!stream)
+            return "";
+        const props = stream.properties;
+        const media = (props["media.title"] ? [props["media.artist"], props["media.title"]].filter(s => s).join(" — ") : props["media.name"] ?? "").trim();
+        const lower = media.toLowerCase();
+        if (!media || lower.startsWith(getStreamName(stream).toLowerCase()) || ["playback", "audio stream", "audiostream", "output", "sound"].includes(lower))
+            return "";
+        return media;
+    }
+
     function refreshNodes(): void {
         const newSinks = [];
         const newSources = [];

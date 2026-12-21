@@ -61,7 +61,7 @@ PageBase {
                 last: index === streamList.list.count - 1
 
                 icon: Icons.getVolumeIcon(stream.modelData?.audio?.volume ?? 0, stream.modelData?.audio?.muted ?? false)
-                label: Audio.getStreamName(stream.modelData)
+                label: [Audio.getStreamName(stream.modelData), Audio.getStreamMedia(stream.modelData)].filter(s => s).join(" · ")
                 valueLabel: Strings.percentOne(value)
                 value: stream.modelData?.audio?.volume ?? 0
                 enabled: !stream.modelData?.audio?.muted
