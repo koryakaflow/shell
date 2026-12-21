@@ -17,7 +17,7 @@ StyledRect {
     required property color accent
     required property real usage
     required property real temperature
-    // Video memory in KiB, shown under the temperature when there's a total (the GPU's)
+    // Video memory in KiB, shown beside the temperature when there's a total (the GPU's)
     property real memoryUsed
     property real memoryTotal
 
@@ -77,65 +77,31 @@ StyledRect {
         }
     }
 
-    ColumnLayout {
+    RowLayout {
         id: detailsRow
 
         anchors.left: parent.left
+        anchors.right: usageShape.left
         anchors.bottom: parent.bottom
         anchors.margins: Tokens.padding.largeIncreased
-        spacing: Tokens.spacing.extraSmall
+        anchors.rightMargin: Tokens.spacing.large
+        spacing: Tokens.spacing.large
 
-        RowLayout {
-            Layout.leftMargin: -Tokens.padding.extraSmall
-            spacing: Tokens.spacing.extraSmall
-
-            MaterialIcon {
-                Layout.topMargin: Math.round(fontInfo.pointSize * 0.08)
-                text: root.temperature > 90 ? "thermometer_alert" : "thermometer"
-                color: root.temperature > 90 ? Colours.palette.m3error : root.accent
-                fontStyle: Tokens.font.icon.medium
-                fill: 1
-            }
-
-            StyledText {
-                text: Units.formatSensorTemp(root.temperature)
-                font: Tokens.font.body.builders.medium.build()
-            }
-        }
-
-        StyledProgressBar {
+        HeroStat {
+            accent: root.accent
+            icon: root.temperature > 90 ? "thermometer_alert" : "thermometer"
+            iconColour: root.temperature > 90 ? Colours.palette.m3error : root.accent
+            text: Units.formatSensorTemp(root.temperature)
             value: root.temperature / 100
-            implicitHeight: Tokens.padding.small
-            fgColour: root.accent
             indeterminate: isNaN(root.usage) || isNaN(root.temperature)
         }
 
-        RowLayout {
-            Layout.topMargin: Tokens.spacing.small
-            Layout.leftMargin: -Tokens.padding.extraSmall
+        HeroStat {
             visible: root.memoryTotal > 0
-            spacing: Tokens.spacing.extraSmall
-
-            MaterialIcon {
-                Layout.topMargin: Math.round(fontInfo.pointSize * 0.08)
-                text: "memory_alt"
-                color: root.accent
-                fontStyle: Tokens.font.icon.medium
-                fill: 1
-            }
-
-            StyledText {
-                // TRANSLATORS: %1 = video memory in use of the total, e.g. "1.1 / 12 GiB"
-                text: Tr.tr("VRAM %1").arg(Units.formatKibUsage(root.memoryUsed, root.memoryTotal))
-                font: Tokens.font.body.builders.medium.build()
-            }
-        }
-
-        StyledProgressBar {
-            visible: root.memoryTotal > 0
+            accent: root.accent
+            icon: "memory_alt"
+            text: Units.formatKibUsage(root.memoryUsed, root.memoryTotal)
             value: root.memoryTotal > 0 ? root.memoryUsed / root.memoryTotal : 0
-            implicitHeight: Tokens.padding.small
-            fgColour: root.accent
         }
     }
 
