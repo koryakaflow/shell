@@ -193,6 +193,8 @@ Searcher {
     }
 
     function imagePath(entry: var): string {
+        if (!entry)
+            return "";
         return `${imageDir}/${entry.pinned ? "pin" : "main"}-${entry.clipId}`;
     }
 

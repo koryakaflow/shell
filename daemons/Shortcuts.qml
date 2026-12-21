@@ -16,10 +16,13 @@ Scope {
 
     // Opens the launcher in the given mode (i.e. "emoji"), or closes it if it's already in that mode
     function togglePicker(mode: string): void {
-        if (hasFullscreen || !Config.launcher.enabled)
+        if (hasFullscreen)
             return;
 
         const screenState = ShellState.forActive();
+        if (!screenState || !Config.forScreen(screenState.modelData.name).launcher.enabled)
+            return;
+
         const prefix = `${GlobalConfig.launcher.actionPrefix}${mode} `;
         if (screenState.launcher && screenState.launcherText.startsWith(prefix)) {
             screenState.launcher = false;
