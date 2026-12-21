@@ -11,7 +11,6 @@ import Caelestia.Scheme
 import Caelestia.State
 import qs.components
 import qs.components.containers
-import qs.components.effects
 import qs.services
 import qs.modules.bar
 
@@ -33,6 +32,13 @@ StyledWindow {
     readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
     readonly property real roundingScale: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : 1) * (1 - fsTransitionProg)
+    // The screen's corners, which can stay over fullscreen; drawn by OverlayCorners, above everything,
+    // so they're one window whatever happens to them and only ever change size, never move between windows
+    readonly property bool screenCorners: contentItem.Config.border.screenRounding > 0
+    // Eases the switch itself; going fullscreen they follow fsTransitionProg, already eased
+    property real fullscreenCornersProg: contentItem.Config.border.screenRoundingFullscreen ? 1 : 0
+    readonly property real screenRoundingScale: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : 1) * (1 - fsTransitionProg * (1 - fullscreenCornersProg))
+    readonly property real screenCornerRadius: contentItem.Config.border.screenRounding * screenRoundingScale
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
     readonly property bool panelsAboveToplevels: !hasFullscreen || WlrLayershell.layer === WlrLayer.Overlay
@@ -73,6 +79,10 @@ StyledWindow {
     anchors.right: true
 
     Behavior on fsTransitionProg {
+        Anim {}
+    }
+
+    Behavior on fullscreenCornersProg {
         Anim {}
     }
 
@@ -227,11 +237,6 @@ StyledWindow {
 
             fullscreen: root.hasFullscreen
         }
-    }
-
-    InvertedCorners {
-        anchors.fill: parent
-        radius: Config.border.screenRounding * root.roundingScale
     }
 
     ShellState.ComponentRef {

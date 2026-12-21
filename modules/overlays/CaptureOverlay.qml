@@ -104,7 +104,7 @@ LazyLoader {
 
                 InvertedCorners {
                     anchors.fill: parent
-                    radius: Config.border.screenRounding * (ShellState.componentsFor(win.modelData)?.rootWindow?.roundingScale ?? 0)
+                    radius: Config.border.screenRounding * (ShellState.componentsFor(win.modelData)?.rootWindow?.screenRoundingScale ?? 0)
                 }
             }
         }

@@ -147,6 +147,27 @@ PageBase {
             onToggled: GlobalConfig.appearance.overscroll = checked
         }
 
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            icon: "rounded_corner"
+            label: Tr.tr("Screen corners")
+            // TRANSLATORS: %1 = the radius of the screen's rounded corners in pixels
+            valueLabel: GlobalConfig.border.screenRounding > 0 ? Tr.tr("%1 px").arg(GlobalConfig.border.screenRounding) : Tr.trCtx("Off", "screen corners")
+            value: GlobalConfig.border.screenRounding / 50
+            onMoved: v => GlobalConfig.border.screenRounding = Math.round(v * 50)
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+
+            text: Tr.tr("Corners in fullscreen")
+            subtext: Tr.tr("Keep the screen's corners rounded over fullscreen windows")
+            disabled: GlobalConfig.border.screenRounding === 0
+            checked: GlobalConfig.border.screenRoundingFullscreen
+            onToggled: GlobalConfig.border.screenRoundingFullscreen = checked
+        }
+
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
 

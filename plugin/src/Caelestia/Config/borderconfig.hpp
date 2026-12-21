@@ -12,6 +12,8 @@ class BorderConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(int, rounding, 25)
     CONFIG_PROPERTY(int, smoothing, 20)
     CONFIG_PROPERTY(int, screenRounding, 0)
+    // The screen's corners stay rounded over a fullscreen window too
+    CONFIG_PROPERTY(bool, screenRoundingFullscreen, false)
 
     Q_PROPERTY(int minThickness READ minThickness CONSTANT)
     Q_PROPERTY(int clampedThickness READ clampedThickness NOTIFY thicknessChanged)
