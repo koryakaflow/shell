@@ -73,6 +73,37 @@ class UtilitiesGameMode : public settings::ObjectNode {
         }))
 };
 
+// Who is in your Discord voice channel, over everything (from Vencord's ShellVoice plugin)
+class UtilitiesDiscordOverlay : public settings::ObjectNode {
+    CONFIG_NODE(UtilitiesDiscordOverlay, settings::ObjectNode)
+
+    CONFIG_PROPERTY(bool, enabled, true)
+    // top-left, top-right, bottom-left, bottom-right
+    CONFIG_PROPERTY(QString, position, u"top-left"_s)
+    // How far from that corner, past the usual gap (dragged in Settings > Discord overlay > Move)
+    CONFIG_PROPERTY(int, offsetX, 0)
+    CONFIG_PROPERTY(int, offsetY, 0)
+    // Only over a fullscreen window, as in a game
+    CONFIG_PROPERTY(bool, fullscreenOnly, false)
+    // By the focused window's class: off, only (shown only over these), except (hidden over these)
+    CONFIG_PROPERTY(QString, windowFilter, u"off"_s)
+    // Window classes, matched whole and ignoring case, as regular expressions (osu!, steam_app_.*)
+    CONFIG_LIST(EntryList, windows, {})
+    // always, speaking, never
+    CONFIG_PROPERTY(QString, names, u"always"_s)
+    // Only those speaking, rather than everyone in the channel
+    CONFIG_PROPERTY(bool, speakingOnly, false)
+    // Rows at most (never more than fit on the screen); the last is "+N" when there are more
+    CONFIG_PROPERTY(int, maxMembers, 10)
+    // The whole of it: avatars, names, gaps
+    CONFIG_PROPERTY(qreal, scale, 1)
+    // The ring and name of whoever speaks: primary, secondary, tertiary, green, white
+    CONFIG_PROPERTY(QString, speakingColour, u"primary"_s)
+    CONFIG_PROPERTY(bool, boldNames, false)
+    // Names on a plate; without one, white with a shadow
+    CONFIG_PROPERTY(bool, background, true)
+};
+
 class UtilitiesConfig : public settings::ObjectNode {
     CONFIG_NODE(UtilitiesConfig, settings::ObjectNode)
 
@@ -82,6 +113,7 @@ class UtilitiesConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(UtilitiesToasts, toasts)
     CONFIG_GLOBAL_SUBOBJECT(UtilitiesVpn, vpn)
     CONFIG_GLOBAL_SUBOBJECT(UtilitiesGameMode, gameMode)
+    CONFIG_GLOBAL_SUBOBJECT(UtilitiesDiscordOverlay, discordOverlay)
     CONFIG_LIST(EntryList, quickToggles,
         DEFAULT_ARG({
             LIST_ENTRY(wifi, true),

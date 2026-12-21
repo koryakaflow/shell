@@ -165,6 +165,9 @@ QtObject {
                 Component {
                     NotificationsPage {}
                 }
+                Component {
+                    DiscordOverlayPage {}
+                }
             }
         },
         Component {

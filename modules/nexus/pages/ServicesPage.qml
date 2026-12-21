@@ -81,6 +81,20 @@ PageBase {
             onClicked: root.nState.openSubPage(1)
         }
 
+        // Discord
+        SectionHeader {
+            text: Tr.tr("Discord")
+        }
+
+        NavRow {
+            first: true
+            last: true
+            icon: "headset_mic"
+            text: Tr.tr("Discord overlay")
+            subtext: DiscordVoice.connected ? Tr.tr("Voice channel members over everything") : Tr.tr("Not connected to Discord")
+            onClicked: root.nState.openSubPage(2)
+        }
+
         // Polling
         SectionHeader {
             text: Tr.tr("Polling")
