@@ -29,7 +29,7 @@ StyledWindow {
     readonly property bool hasFullscreen: Hypr.hasFullscreenWindow(monitor)
 
     property real fsTransitionProg: hasFullscreen ? 1 : 0
-    readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
+    readonly property real sdfBorderOffset: 2 * (contentItem.Config.border.thickness > 0 ? fsTransitionProg : 1) // SDFs joins are not exact, so offset by 2px to ensure nothing shows (at no thickness too)
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
     readonly property real roundingScale: (RuntimeState.gameMode && GlobalConfig.utilities.gameMode.options["decoration:rounding"] === 0 ? 0 : 1) * (1 - fsTransitionProg)
     // The screen's corners, which can stay over fullscreen; drawn by OverlayCorners, above everything,

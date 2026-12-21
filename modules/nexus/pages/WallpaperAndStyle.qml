@@ -163,10 +163,9 @@ PageBase {
 
             icon: "line_weight"
             label: Tr.tr("Frame thickness")
-            valueLabel: Tr.tr("%1 px").arg(GlobalConfig.border.thickness)
-            // Never none: the bar and panels pad by it
-            value: (GlobalConfig.border.thickness - 1) / 29
-            onMoved: v => GlobalConfig.border.thickness = 1 + Math.round(v * 29)
+            valueLabel: GlobalConfig.border.thickness > 0 ? Tr.tr("%1 px").arg(GlobalConfig.border.thickness) : Tr.trCtx("None", "frame thickness")
+            value: GlobalConfig.border.thickness / 30
+            onMoved: v => GlobalConfig.border.thickness = Math.round(v * 30)
         }
 
         SliderRow {
