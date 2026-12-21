@@ -171,6 +171,9 @@ QtObject {
                 Component {
                     DiscordOverlayPage {}
                 }
+                Component {
+                    ScreenshotsPage {}
+                }
             }
         },
         Component {

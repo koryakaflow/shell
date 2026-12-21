@@ -20,6 +20,7 @@ ConnectedRect {
     property alias validate: input.validate
     property alias validator: input.validator
     property bool smallField
+    property real fieldWidth: smallField ? Tokens.sizes.nexus.smallTextFieldWidth : Tokens.sizes.nexus.textFieldWidth
     readonly property alias field: input
 
     signal valueEdited(value: string)
@@ -73,7 +74,7 @@ ConnectedRect {
         StyledTextField {
             id: input
 
-            Layout.preferredWidth: root.smallField ? Tokens.sizes.nexus.smallTextFieldWidth : Tokens.sizes.nexus.textFieldWidth
+            Layout.preferredWidth: root.fieldWidth
             Layout.maximumWidth: root.width / 2
             Layout.alignment: Qt.AlignVCenter
             verticalPadding: Tokens.padding.small

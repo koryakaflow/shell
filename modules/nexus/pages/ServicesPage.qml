@@ -6,6 +6,7 @@ import Caelestia.I18n
 import Caelestia.Services
 import qs.components.controls
 import qs.services
+import qs.utils
 import qs.modules.nexus.common
 
 PageBase {
@@ -93,6 +94,20 @@ PageBase {
             text: Tr.tr("Discord overlay")
             subtext: DiscordVoice.connected ? Tr.tr("Voice channel members over everything") : Tr.tr("Not connected to Discord")
             onClicked: root.nState.openSubPage(2)
+        }
+
+        // Screenshots
+        SectionHeader {
+            text: Tr.tr("Screenshots")
+        }
+
+        NavRow {
+            first: true
+            last: true
+            icon: "screenshot_region"
+            text: Tr.tr("Screenshots")
+            subtext: GlobalConfig.services.screenshots.save === "folder" ? Tr.tr("Save goes straight into %1").arg(Paths.shortenHome(LibConfig.screenshotsDir)) : Tr.tr("Save asks where, starting in %1").arg(Paths.shortenHome(LibConfig.screenshotsDir))
+            onClicked: root.nState.openSubPage(3)
         }
 
         // Polling

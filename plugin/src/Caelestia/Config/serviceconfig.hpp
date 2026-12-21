@@ -20,6 +20,18 @@ class PlayerAlias : public settings::ObjectNode {
 };
 CONFIG_LIST_TYPE(PlayerAlias, PlayerAliasList)
 
+// What the Save button of a screenshot does, and what the file is called
+class ServiceScreenshots : public settings::ObjectNode {
+    CONFIG_NODE(ServiceScreenshots, settings::ObjectNode)
+
+    // ask (a file dialog) or folder (straight into the lib's paths.screenshotsDir)
+    CONFIG_PROPERTY(QString, save, u"ask"_s)
+    // Save copies the image too, as Copy does
+    CONFIG_PROPERTY(bool, copyOnSave, true)
+    // Without the extension; yyyy, yy, MM, dd, HH, mm and ss become the date and time, the rest stays
+    CONFIG_PROPERTY(QString, fileName, u"Screenshot_yyyy-MM-dd_HH-mm-ss"_s)
+};
+
 class ServiceConfig : public settings::ObjectNode {
     CONFIG_NODE(ServiceConfig, settings::ObjectNode)
 
@@ -42,6 +54,7 @@ class ServiceConfig : public settings::ObjectNode {
             vmap({ { u"from"_s, u"com.github.th_ch.youtube_music"_s }, { u"to"_s, u"YT Music"_s } }),
         }))
     CONFIG_GLOBAL_ENUM_PROPERTY(LyricsBackend, lyricsBackend, LyricsBackend::Auto)
+    CONFIG_GLOBAL_SUBOBJECT(ServiceScreenshots, screenshots)
 };
 
 } // namespace caelestia::shell::config

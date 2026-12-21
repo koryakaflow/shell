@@ -43,6 +43,15 @@ QString LibConfig::recordingsDir() const {
     return m_recordingsDir;
 }
 
+QString LibConfig::screenshotsDir() const {
+    return m_screenshotsDir;
+}
+
+void LibConfig::setScreenshotsDir(const QString& dir) {
+    caelestia::config::Config::instance().paths().setScreenshotsDir(dir);
+    update();
+}
+
 bool LibConfig::smartMode() const {
     return m_smartMode;
 }
@@ -74,6 +83,8 @@ void LibConfig::update() {
         emit wallpapersDirChanged();
     if (assign(m_recordingsDir, config.paths().recordingsDir()))
         emit recordingsDirChanged();
+    if (assign(m_screenshotsDir, config.paths().screenshotsDir()))
+        emit screenshotsDirChanged();
     const auto smart = config.scheme().smart();
     if (assign(m_smartMode, smart.mode))
         emit smartModeChanged();

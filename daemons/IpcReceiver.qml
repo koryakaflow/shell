@@ -1,15 +1,23 @@
 import QtQuick
 import Quickshell
+import Caelestia.Config
 import Caelestia.Ipc
 import qs.components.annotation
 import qs.components.filedialog
 import qs.modules.overlays
+import qs.utils
 
 Scope {
     id: root
 
     property PickRegionRequest regionRequest
     property ScreenshotRequest scRequest
+
+    // Save copies the image as well (services.screenshots.copyOnSave), before the file is even picked
+    function copyOnSave(path: string): void {
+        if (GlobalConfig.services.screenshots.copyOnSave)
+            Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < \"$1\"", "sh", path]);
+    }
 
     QtObject {
         id: dummy
@@ -35,6 +43,14 @@ Scope {
         }
 
         onPickFileRequested: req => {
+            // The CLI's Save of a screenshot: named by services.screenshots, and without a dialog at
+            // all when that saves straight into the folder
+            const screenshot = req.mode === PickFileMode.Save && req.title === "Save screenshot";
+            if (screenshot && GlobalConfig.services.screenshots.save === "folder") {
+                req.respond(Screenshots.freePath(LibConfig.screenshotsDir, new Date()));
+                return;
+            }
+
             const props = {
                 request: req,
                 activeAsync: true
@@ -43,7 +59,9 @@ Scope {
                 props.title = req.title;
             if (req.initialDir)
                 props.initialDir = req.initialDir === "/" ? [""] : req.initialDir.split("/");
-            if (req.initialName)
+            if (screenshot)
+                props.initialName = Screenshots.fileName(new Date());
+            else if (req.initialName)
                 props.initialName = req.initialName;
             if (req.nameFilters)
                 props.nameFilters = req.nameFilters;
@@ -74,7 +92,10 @@ Scope {
     CaptureOverlay {
         id: capture
 
-        onSaved: path => root.scRequest?.respond(path)
+        onSaved: path => {
+            root.copyOnSave(path);
+            root.scRequest?.respond(path);
+        }
         onCopied: path => root.scRequest?.respondCopied(path)
         onFailed: root.scRequest?.reject(IpcError.Failed)
         onUnsupported: root.scRequest?.reject(IpcError.Failed)
@@ -98,6 +119,7 @@ Scope {
             file: request.file
 
             onSaved: path => {
+                root.copyOnSave(path);
                 request.respond(path);
                 destroy();
             }
