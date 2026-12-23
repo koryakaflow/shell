@@ -58,7 +58,8 @@ Item {
 
         source: vis.imagePath
         sourceSize: vis.sourceSize
-        asynchronous: true
+        // Theme icons go through KIconLoader, which isn't thread-safe
+        asynchronous: !vis.imagePath.toString().startsWith("image://")
         autoTransform: true
         fillMode: vis.fillMode
     }

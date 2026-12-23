@@ -199,6 +199,7 @@ Item {
 
         width: size
         height: size
+        asynchronous: false
         source: Quickshell.iconPath(root.shownIcon)
         fillMode: Image.PreserveAspectFit
         fadeInLargeAnim: Anim.DefaultEffects

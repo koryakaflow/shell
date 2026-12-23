@@ -111,7 +111,6 @@ StyledRect {
                         anchors.fill: parent
                         visible: status === Image.Ready && !row.muted
                         source: row.iconName ? Quickshell.iconPath(row.iconName, true) : ""
-                        asynchronous: true
                     }
 
                     MaterialIcon {
